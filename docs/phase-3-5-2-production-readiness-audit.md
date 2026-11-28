@@ -392,3 +392,31 @@ Automat stihl první průchod ještě v okně, takže snímky už existují:
 - Vznik **nových** tipů a predikcí pod novým kódem: tento průchod jel z cache, `novych tipu 0` ve všech ligách, počty řádků `tips`/`predictions` beze změny. Ověří se až při průchodu, který stáhne nové kurzy a vydá tip.
 - **První vyhodnocení výsledků** (`nhl_results`, `nhl_result_corrections` zatím 0) – až po prvním dohraném zápase.
 - Chyby 429 z Google News jsou známé a s nasazením nesouvisí.
+
+## Záznam nasazení 28. 11. 2026 odpoledne – testovací tikety (adf3623)
+
+- **Schválení:** uživatel nasazení výslovně schválil mimo bezpečné okno: „Nasaď všechny změny … hned teď“. Reálně vsazené tikety v evidenci nebyly.
+- **Čas a stav:** restart proběhl 15:18 UTC. Automat v tu chvíli neběžel (`auto:running` prázdné).
+- **Změna:** sloupec `tickets.test`. Testovací tiket se vyhodnotí, ale nejde do bankrollu, expozice, souhrnu, statistiky vsazených kombi tiketů ani do exportu. Strategie, model, prahy ani tipy se nemění.
+- **Záloha:** `backups/predTest-20261128-1513`, výsledek `VERIFY OK`.
+- **Image:** rollback tag `tipsbot-local:rollback-bc859de` (155f7b6b9c6e) nebyl potřeba. Nový image je 9af5edb0ba0c (`tipsbot-local:adf3623`).
+- **Migrace na kopii produkční tipsbot.db:**
+  - data všech tabulek jsou shodná, přibyl jen sloupec `test` (výchozí 0);
+  - `integrity_check` ok;
+  - souběžný start 10× bez selhání.
+  - Kontrola `b1_preflight migrate` hlásí CHYBA jen proto, že je psaná pro migraci B1 (očekává novou tabulku, ne změněnou).
+- **Po nasazení:**
+  - oba kontejnery `TIPSBOT_CODE_REV` = label = adf3623, RestartCount 0;
+  - sloupec `test` v produkci je;
+  - bankroll 1000 beze změny;
+  - počty v profil4.db nesnížené (tips 758, predictions 80533, forecasts 342, odds_quotes 267962);
+  - logy bez chyb;
+  - panel Kombi: „kontrola dat OK“.
+- **Zapsány 4 testovací kombi tikety (Tipsport, 28. 11.):**
+  - #1 Académico de Viseu – Alverca 12 + Leeds – Coventry góly hostů pod 1,5 (1,69 / 25 Kč);
+  - #2 Man United – Brentford 1X + Leeds – Coventry pod 4,5 (1,66 / 9 Kč);
+  - #3 Köln – Elversberg rohy nad 8,5 + Hamburg – Bayern rohy pod 12,5 (1,74 / 20 Kč);
+  - #4 Málaga – Athletic Club X2 + Arouca – Rio Ave pod 3,5 (1,65 / 20 Kč).
+  - Po zápisu: bankroll, otevřené sázky v souhrnu i expozice beze změny.
+  - Názvy všech týmů se párují s daty výsledků, data obsahují rohy.
+- **NEOVĚŘENO:** automatické vyhodnocení těchto tiketů po stažení výsledků.

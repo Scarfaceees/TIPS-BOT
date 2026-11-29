@@ -420,3 +420,10 @@ Automat stihl první průchod ještě v okně, takže snímky už existují:
   - Po zápisu: bankroll, otevřené sázky v souhrnu i expozice beze změny.
   - Názvy všech týmů se párují s daty výsledků, data obsahují rohy.
 - **NEOVĚŘENO:** automatické vyhodnocení těchto tiketů po stažení výsledků.
+
+## Záznam nasazení 29. 11. 2026 v noci – párování názvů oběma směry (0f0e139) a první ostré tikety
+
+- Příčina: noha „Paris SG - Lorient“ tiketu #6 zůstala otevřená, protože API-Football píše „Paris Saint Germain“. Alias v `names.py` fungoval jen směrem API → football-data. Oprava: `match_team` porovnává i kanonický název známých týmů. Přidán test, 911 passed.
+- Nasazení: image s rollback tagem `tipsbot-local:rollback-adf3623`, `build_release.py`, oba kontejnery mají revizi 0f0e139 a RestartCount 0.
+- Tiket #5: noha Le Havre - Strasbourg byla zapsaná omylem jako 1X, na tiketu Tipsportu je X2 (neprohra hostů). Opraveno, výsledek 1:3 → výhra, tiket won +13,69. Záloha `backups/tipsbot-pre-fix5-20261129.db`.
+- Na přání uživatele převedeny testovací tikety #1–#8 (vsazené 28. 11. na Tipsportu, výběr ručně z tipů bota) na ostré tikety (test = 0), první ostré sázky. Vyhodnocené tikety připsány do bankrollu s časem vyhodnocení: bankroll 1000 → 1049,74. Bot byl už v ostrém režimu (test_mode = 0). Záloha `backups/tipsbot-pre-live-20261129.db`.

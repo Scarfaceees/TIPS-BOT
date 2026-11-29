@@ -133,3 +133,35 @@ def test_match_analysis_split_into_tabs(tmp_path):
     assert '<summary>Forma</summary>' in part and '<summary>Zranění</summary>' in part  # bez predpony tymu
     assert 'data-atab="h">Arsenal</button>' in part and 'data-atab="a">Chelsea</button>' in part
     assert '<details class="czbox fold"><summary>Zadat kurzy z české kanceláře' in html
+
+
+def test_overview_head_and_matches_grouped_by_day_and_league(tmp_path):
+    """29.11.2026 UI krok 2: uvod Prehledu je jedna karta (cisla + automat, spotreba API sbalena)
+    a zapasy jsou seskupene den -> liga ve sbalitelnych hlavickach."""
+    from tipsbot.web import _match_groups, create_app
+
+    def view(name, league, days, tag):
+        ko = (utcnow() + timedelta(days=days)).replace(microsecond=0).isoformat()
+        r = Row("1X2", "1", "Výhra", 0.5, 0.5, 0.5, 2.0, 1.9, "pinnacle", -5.0, "none")
+        v = MatchView(name, league, name, ko, True, [r], 0, "NEVÝHODNÉ")
+        v.tags = [tag]
+        return v
+
+    vs = [view("A - B", "ENG1", 1, "none"), view("C - D", "ESP1", 1, "cz"), view("E - F", "ENG1", 1, "none"),
+          view("G - H", "ENG1", 3, "none")]
+    vs.sort(key=lambda v: v.kickoff)
+    gs = _match_groups(vs, utcnow())
+    assert len(gs) == 2 and gs[0]["n"] == 3 and gs[0]["tip"] == 1 and gs[0]["cil"] == 0
+    assert sorted(len(lg["views"]) for lg in gs[0]["leagues"]) == [1, 2]
+    assert {lg["name"]: lg["tip"] for lg in gs[0]["leagues"]}.get("La Liga", 1) == 1
+    assert gs[0]["label"].startswith("Zítra")
+
+    url = f"sqlite:///{tmp_path / 'g.db'}"
+    with make_session_factory(url)() as s:
+        led = Ledger(s)
+        led.deposit(1000)
+        led.set_analysis("ENG1", analysis.dumps([vs[0], vs[-1]]), utcnow())
+        s.commit()
+    html = create_app(url).test_client().get("/?tab=prehled").get_data(as_text=True)
+    assert html.count('class="grp dgrp" data-grp') == 2 and 'class="grp lgrp" data-grp' in html
+    assert '<div class="card hq">' in html and 'id="autost"' in html and 'dashboard-kpis' not in html

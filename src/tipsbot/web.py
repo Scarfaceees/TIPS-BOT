@@ -86,7 +86,6 @@ td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-a
 details>summary{cursor:pointer;list-style:none}details>summary::-webkit-details-marker{display:none}
 details.fold>summary{font-weight:600;color:var(--acc);padding:4px 0}details.fold>summary::before{content:"▸ "}details.fold[open]>summary::before{content:"▾ "}
 .filters{display:flex;gap:6px;flex-wrap:wrap}.filters button{background:#eef1f5;color:var(--text)}.filters button.on{background:var(--acc);color:#fff}
-.day{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:16px 0 6px}
 .match{padding:0;overflow:hidden;margin-bottom:8px}
 .ms{display:grid;grid-template-columns:52px 1fr auto 18px;gap:12px;align-items:center;padding:11px 14px}
 .ms:hover{background:#f8fafc}.ms .time{font-weight:700;font-size:15px}.ms .nm{font-weight:700}.ms .nm small{display:block;font-weight:400;color:var(--muted);font-size:13px}
@@ -131,7 +130,7 @@ table.bets td{vertical-align:middle}
 @media(max-width:720px){.cols>aside .stats{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}.tip{grid-template-columns:1fr}.big{text-align:left}
 .ms{grid-template-columns:44px 1fr 14px}.ms .rc{grid-column:2;text-align:left}.chips{margin-left:0;width:100%}}
 /* rozbalovani a stav automatu */
-.arow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.autobar details{margin-top:4px}.autobar .notes{margin-top:6px;max-height:260px;overflow:auto}
+.arow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .bottomnav{display:none}
 .boxes{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}.czgrid{grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
 .profbar{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
@@ -229,6 +228,16 @@ td .mc-det{border:0;padding:6px 0 0;min-width:280px;white-space:normal}
 .abox{border:1px solid var(--line);border-radius:10px;background:#f9fbfe;padding:0 12px}.abox>summary{cursor:pointer;padding:9px 0;font-weight:650;font-size:14px}
 .abox[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px}.abox ul{margin:0 0 8px;padding-left:18px}.abox p{margin:0 0 8px}
 .czbox>summary{padding:2px 0}
+/* 29.11.2026 uvod Prehledu: jedna karta (cisla + automat), spotreba API sbalena */
+.hq{padding:12px 14px;margin-bottom:14px}.hq-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.hq-stats>div{min-width:0}.hq-stats span{display:block;font-size:12px;color:var(--muted)}.hq-stats b{display:block;font-size:20px;white-space:nowrap}
+.hq-stats b em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}.hq-stats small{color:var(--muted);font-size:12px}
+.hq-auto{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.hq-auto b{font-size:15px}.hq .fold{margin-top:4px}.hq .notes{margin-top:6px;max-height:260px;overflow:auto}
+@media(max-width:720px){.hq-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hq-stats b{font-size:17px}}
+/* zapasy seskupene podle dne a ligy */
+.grp>summary.grp-h{display:flex;align-items:baseline;gap:8px;padding:8px 4px}.grp>summary.grp-h::before{content:"▸";color:var(--muted)}.grp[open]>summary.grp-h::before{content:"▾"}
+.grp-h small{color:var(--muted);font-size:12px}.dgrp{margin:12px 0 2px}.dgrp>summary.grp-h{border-bottom:1px solid var(--line)}
+.dgrp>summary b{font-size:14px;text-transform:uppercase;letter-spacing:.04em}.lgrp{margin:2px 0 2px 4px}.lgrp>summary.grp-h{padding:6px 4px}.lgrp>summary b{font-size:14px;color:var(--acc)}
 @media(max-width:768px){
 .mtable{display:none}.mcards{display:block}.mfilt{display:flex}
 main table.mkt,main table.mkt tbody{display:table;width:100%;table-layout:fixed}main table.mkt tr{display:table-row}
@@ -245,7 +254,7 @@ html{background:var(--bg)}body{font-family:Inter,ui-sans-serif,system-ui,-apple-
 .app-main{margin-left:228px;min-width:0}.topbar{height:76px;position:sticky;top:0;z-index:20;background:rgba(7,26,50,.96);backdrop-filter:blur(16px);border:0;box-shadow:0 8px 25px rgba(4,24,48,.12);color:#fff}.topbar .wrap{max-width:none;padding:0 30px;height:100%;display:flex;align-items:center}.topbar .top{width:100%;padding:0;display:flex;align-items:center;gap:16px}.topbar .top h1{font-size:20px;color:#fff;font-weight:750;letter-spacing:-.4px}.topbar .top .badge{margin-left:4px}.topbar .chips{margin-left:auto;display:flex;align-items:center;gap:20px;color:#9eb4ce;font-size:12px}.topbar .chips b{color:#fff;font-size:13px}.topbar .topnav{display:none}.top-meta{display:flex;align-items:center;gap:12px;margin-left:auto}.top-status{display:flex;align-items:center;gap:9px;color:#b8cce4;font-size:12px}.top-status strong{display:block;color:#fff;font-size:13px}.status-orb{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:#0e9b72;color:white;font-size:16px;box-shadow:0 0 0 5px #0e9b7222}.top-profile{display:flex;align-items:center;gap:9px;padding:7px 11px;border:1px solid #244362;border-radius:12px;color:#dbe9fb;font-size:12px}.top-profile .avatar{width:30px;height:30px;border-radius:50%;background:#1b5b9f;display:grid;place-items:center;font-size:16px}
 .wrap{max-width:1700px;padding:0 26px}main{padding:24px 0 54px}main>.wrap{max-width:none}h2{font-size:18px;font-weight:800;letter-spacing:-.3px;margin:26px 0 12px;color:#132b4a}h2:first-child{margin-top:0}.card,.stat,.prof{border:1px solid #dce6f2;border-radius:15px;background:#fff;box-shadow:var(--shadow)}.card{padding:17px 19px;margin-bottom:13px}.stat{padding:16px 17px;min-height:105px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;right:-20px;bottom:-34px;width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,#eaf3ff,#f7fbff);z-index:0}.stat>*{position:relative;z-index:1}.stat span{font-size:12px;font-weight:650;color:#6d7f98}.stat b{font-size:25px;letter-spacing:-.6px;color:#142c4a}.stat small{font-size:11px;color:#8292a8;margin-top:3px}.stats{gap:12px;margin-bottom:16px}.cols{grid-template-columns:minmax(0,1fr) 370px;gap:20px}.cols>aside .stats{grid-template-columns:repeat(2,1fr)}
 button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padding:10px 16px;box-shadow:0 4px 12px #1769dc22;transition:transform .15s,box-shadow .15s}button:hover{transform:translateY(-1px);box-shadow:0 7px 18px #1769dc35}button.ghost{background:#edf3fb;color:#29415f;box-shadow:none}button.ok{background:linear-gradient(135deg,#0eaa78,#087b58)}button.bad{background:#d84b5a}input,select,textarea{background:#f9fbfe;border:1px solid #d5e0ee;border-radius:9px;padding:10px 12px;color:#18304e}input:focus,select:focus,textarea:focus{outline:3px solid #1769dc22;border-color:#4388e7}label{font-size:12px;font-weight:650;color:#647894}.badge{border-radius:7px;background:#e9f1ff;color:#1b62c1;padding:4px 9px;font-size:11px}.badge.tipb{background:#dcf7eb;color:#08794f}.badge.warn{background:#fff3d8;color:#94600a}.badge.bad{background:#ffe9eb;color:#bd3344}.msg{border-radius:11px;box-shadow:var(--shadow)}.note{background:#fff8e8;border-color:#f1dfb9;color:#865a0a}.tipbox{border-radius:12px}.tipbox.alt{border-radius:12px}.verdict{border-radius:12px}.tile{border-radius:11px;background:#f1f6fd}.tile.good{background:#e4f7ef}.tile.bad{background:#fff0f1}.prof{border-radius:12px}.prof.on{background:#edf4ff}.match{border-radius:12px}.ms{padding:14px 17px}.ms:hover{background:#f5f9ff}.mbody{padding:8px 17px 16px}.box{border-radius:12px;background:#f9fbfe;border-color:#e2eaf4}.czbox{background:#f7faff;border-radius:12px;border-color:#e0eaf6}.day{color:#6f86a3}.tablewrap{border-radius:10px}table{font-size:13px}td,th{border-color:#e8eef6}th{color:#70829b}tr.best td{background:#eff6ff}
-.autobar{background:linear-gradient(110deg,#092344,#0e3763);color:#e9f4ff;border:1px solid #174a7a;box-shadow:0 12px 28px #092b5030}.autobar .muted,.autobar .fold>summary{color:#aec6e2}.autobar .badge{background:#dff8ec;color:#08794f}.autobar .fold{margin-top:8px}.autobar .notes{color:#d5e5f7}.arow b{font-size:16px}.autobar button.ghost{background:#1c4d7d;color:white}
+.arow b{font-size:16px}
 .bottomnav{display:none}.side-nav a .cnt{background:#e64e60}
 @media(max-width:1100px){.sidebar{width:205px}.app-main{margin-left:205px}.wrap{padding:0 18px}.cols{grid-template-columns:1fr}.cols>aside,.cols>.colmain{grid-column:1;grid-row:auto}.cols>aside .stats{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:720px){body{padding-bottom:calc(72px + env(safe-area-inset-bottom));background:#edf3fb}.sidebar{display:none}.app-main{margin-left:0}.topbar{height:62px;position:sticky}.topbar .wrap{padding:0 14px}.topbar .top{gap:8px}.topbar .top h1{font-size:17px}.topbar .chips{display:none}.top-status{font-size:10px}.top-status strong{font-size:11px}.status-orb{width:28px;height:28px}.top-profile{padding:4px 7px}.top-profile .avatar{width:27px;height:27px}.wrap{padding:0 12px}main{padding:14px 0 24px}.card{padding:13px;border-radius:13px}.stats,.cols>aside .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{min-height:88px;padding:11px}.stat b{font-size:20px}.cols{gap:12px}.cols>aside .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bottomnav{display:flex;position:fixed;left:8px;right:8px;bottom:calc(7px + env(safe-area-inset-bottom));z-index:40;background:rgba(7,26,50,.97);border:1px solid #244668;border-radius:17px;padding:5px 5px;box-shadow:0 8px 28px #071a3255;backdrop-filter:blur(14px)}.bottomnav>a,.bottomnav summary{color:#a9bfd9;font-size:10px;padding:5px 2px}.bottomnav i{font-size:19px}.bottomnav .on{color:#fff;background:#155cae}.bottomnav .sheet{bottom:calc(82px + env(safe-area-inset-bottom));background:#0b2441;border-color:#284a70}.bottomnav .sheet a{color:#e2efff}.bottomnav .sheet a.on{background:#155cae;color:#fff}.msg{position:relative;top:auto}.ms{padding:11px 12px}.mbody{padding:6px 10px 12px}.mgrid{grid-template-columns:1fr}.topbar .top .badge{display:none}}
@@ -253,8 +262,6 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 
 
 /* HYBRID PREMIUM — dashboard composition and component polish */
-.dashboard-kpis{margin:0 0 18px}
-.dashboard-kpis .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0}
 .dashboard-layout{grid-template-columns:minmax(0,1fr) 332px;gap:18px;align-items:start}
 .dashboard-layout>.dashboard-rail{grid-column:2;grid-row:1;min-width:0}
 .dashboard-layout>.dashboard-main-column{grid-column:1;grid-row:1;min-width:0}
@@ -340,14 +347,11 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 @media(max-width:900px){
  .dashboard-layout{grid-template-columns:1fr}
  .dashboard-layout>.dashboard-rail,.dashboard-layout>.dashboard-main-column{grid-column:1;grid-row:auto}
- .dashboard-kpis .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .dashboard-layout>.dashboard-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .dashboard-layout>.dashboard-rail>.stats{grid-column:1/-1}
  .dashboard-layout>.dashboard-rail>h2{grid-column:1/-1}
 }
 @media(max-width:720px){
- .dashboard-kpis{margin-bottom:12px}
- .dashboard-kpis .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  .dashboard-layout{gap:12px}
  .dashboard-layout>.dashboard-rail{display:block}
  .opportunity-grid{grid-template-columns:1fr}
@@ -415,6 +419,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 
 {% macro mbadge(r) %}{% if r.cz_ok %}<span class="badge tipb">VSADIT</span>{% elif r.cz_suspect %}<span class="badge warn" title="čekaný zisk nad 15 % – zkontroluj, že kurz patří k tomuto trhu">ověř kurz</span>{% elif r.status == 'tip' %}<span class="badge tipb">TIP</span>{% elif r.status == 'value' %}<span class="badge">VÝHODNÉ</span>{% elif r.cz %}<span class="badge bad">nízký kurz</span>{% endif %}{% endmacro %}
 
+{% macro grpcount(g) %}{% if g.tip %} · <b class="pos">{{ g.tip }} {{ 'tip' if g.tip == 1 else 'tipy' if g.tip < 5 else 'tipů' }}</b>{% endif %}{% if g.cil %} · {{ g.cil }} {{ 'cíl' if g.cil == 1 else 'cíle' if g.cil < 5 else 'cílů' }}{% endif %}{% endmacro %}
 {% macro abox(title, lines, open=False) %}<details class="abox" {{ 'open' if open }}><summary>{{ title }}</summary><ul>{% for l in lines %}<li>{{ l }}</li>{% endfor %}</ul></details>{% endmacro %}
 
 {% macro mfilter(cats) %}<div class="mfilt" role="group" aria-label="Filtr trhů">{% for k, nm in market_cats %}{% set n = cats|length if k == 'all' else cats|select('equalto', k)|list|length %}<button type="button" class="chip{{ ' on' if k == 'all' }}" data-cat="{{ k }}" aria-pressed="{{ 'true' if k == 'all' else 'false' }}" {{ 'disabled' if not n }}>{{ nm }} <small>{{ n }}</small></button>{% endfor %}</div>{% endmacro %}
@@ -495,22 +500,23 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 {% if msg %}<div class="msg {{ 'err' if err else '' }}">{{ msg }}</div>{% endif %}
 
 {% if tab == 'prehled' %}
-<div class="card sec-acc autobar"><div class="arow"><b>🤖 Automat</b>
+<div class="card hq">
+<div class="hq-stats">
+  <div><span>Bankroll</span><b>{{ '%.0f'|format(s.bankroll) }} {{ cur }}</b><small>dnes vsazeno {{ '%.0f'|format(exposure) }} z {{ '%.0f'|format(exposure_cap) }}</small></div>
+  <div><span>Zisk / ztráta</span><b class="{{ 'pos' if s.profit_loss >= 0 else 'neg' }}">{{ '%+.0f'|format(s.profit_loss) }} {{ cur }}</b><small>výnos {{ '%+.2f'|format(s.yield_pct) }} %</small></div>
+  <div><span>Sázky</span><b>{{ '%.0f'|format(s.settled_bets) }}<em> · {{ '%.0f'|format(s.open_bets) }} otevř.</em></b><small>úspěšnost {{ '%.1f'|format(s.win_rate_pct) }} %</small></div>
+  <div><span title="o kolik lepší kurz jsi vzal než ten těsně před zápasem; dlouhodobě v plusu = sázíš chytře">Proti závěr. kurzu</span><b>{{ '%+.2f'|format(s.avg_clv_pct) }} %</b><small>propad {{ '%.1f'|format(s.drawdown_pct) }} % (limit 15 %)</small></div>
+</div>
+<div class="arow hq-auto"><b>🤖 Automat</b>
 <span id="autost" class="badge {{ 'warn' if auto_req or auto_running else '' }}" data-poll="{{ '1' if auto_req or auto_running }}" data-t="{{ auto_st.t if auto_st else '' }}">{% if auto_running %}pracuje…{% elif auto_req %}spustí se do minuty{% elif auto_st %}naposledy {{ auto_st.local }}{% else %}zatím neproběhl{% endif %}</span>
 {% if not (auto_req or auto_running) %}<form method="post" action="{{ url_for('auto_run') }}" style="margin:0 0 0 auto"><button class="ghost sm">Spustit teď</button></form>{% endif %}</div>
 <details class="fold"><summary>Co dělá{% if auto_st %} a co udělal ({{ auto_st.notes|length }}){% endif %}</summary>
 <div class="muted">Každých 6 hodin sám načte kurzy na 48 h dopředu, všechny profily vyberou sázky do Sledování, odehrané zápasy vyhodnotí; jednou týdně ověří model. Běží v Dockeru jako služba tipsbot-auto.</div>
-{% if auto_st %}<div class="muted notes">{% for n in auto_st.notes %}<div>{{ n }}</div>{% endfor %}</div>{% endif %}</details></div>
-{% if quota %}<div class="card quota"><b>📶 Spotřeba API</b>
+{% if auto_st %}<div class="muted notes">{% for n in auto_st.notes %}<div>{{ n }}</div>{% endfor %}</div>{% endif %}</details>
+{% if quota %}<details class="fold"><summary>📶 Spotřeba API{% if quota.af %} · API-Football {{ quota.af.account_used }}/{{ quota.af.limit }}{% endif %}{% if quota.odds.remaining is not none %} · kurzy zbývá {{ quota.odds.remaining }}{% endif %}</summary><div class="quota">
 {% if quota.af %}<div class="qrow"><span>API-Football dnes ({{ quota.af.day }}, UTC)</span><b>{{ quota.af.account_used }} / {{ quota.af.limit }}</b><small>zbývá {{ quota.af.remaining }} · z toho Profil 4 {{ quota.af.used }}</small><i class="meter" aria-hidden="true"><i style="width:{{ (100 * quota.af.account_used / quota.af.limit)|round|int if quota.af.limit else 0 }}%"></i></i></div>{% endif %}
 {% if quota.odds.remaining is not none %}<div class="qrow"><span>Kurzové API (The Odds API, měsíčně)</span><b>zbývá {{ quota.odds.remaining }}</b><small>{% if quota.odds.used is not none %}použito {{ quota.odds.used }} z {{ quota.odds.used + quota.odds.remaining }}{% endif %}{% if quota.odds.today is not none %} · dnes {{ quota.odds.today }}{% endif %} · stav z {{ quota.odds.t[:16]|replace('T', ' ') }} UTC</small>{% if quota.odds.used is not none and quota.odds.used + quota.odds.remaining %}<i class="meter" aria-hidden="true"><i style="width:{{ (100 * quota.odds.used / (quota.odds.used + quota.odds.remaining))|round|int }}%"></i></i>{% endif %}</div>{% endif %}
-</div>{% endif %}
-<div class="dashboard-kpis"><div class="stats">
-  <div class="stat"><span>Bankroll</span><b>{{ '%.0f'|format(s.bankroll) }} {{ cur }}</b><small>dnes vsazeno {{ '%.0f'|format(exposure) }} z {{ '%.0f'|format(exposure_cap) }}</small></div>
-  <div class="stat"><span>Zisk / ztráta</span><b class="{{ 'pos' if s.profit_loss >= 0 else 'neg' }}">{{ '%+.0f'|format(s.profit_loss) }} {{ cur }}</b><small>výnos {{ '%+.2f'|format(s.yield_pct) }} % z vsazeného</small></div>
-  <div class="stat"><span>Sázky</span><b>{{ '%.0f'|format(s.settled_bets) }}</b><small>úspěšnost {{ '%.1f'|format(s.win_rate_pct) }} % · {{ '%.0f'|format(s.open_bets) }} otevřených</small></div>
-  <div class="stat"><span title="o kolik lepší kurz jsi vzal než ten těsně před zápasem; dlouhodobě v plusu = sázíš chytře">Lepší než závěrečný kurz</span><b>{{ '%+.2f'|format(s.avg_clv_pct) }} %</b><small>propad {{ '%.1f'|format(s.drawdown_pct) }} % (limit 15 %)</small></div>
-</div>
+</div></details>{% endif %}
 </div>
 
 <div class="cols dashboard-layout"><aside class="dashboard-rail">
@@ -610,8 +616,9 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 {% for key, name in (('all', 'Vše'), ('cz', 'Vsadit podle českých kurzů'), ('tip', 'Tipy'), ('cil', 'Cíle – ověř kurz'), ('value', 'Výhodné'), ('none', 'Nevýhodné')) %}
 {% set n = views|length if key == 'all' else tag_counts.get(key, 0) %}
 {% if n %}<button type="button" data-f="{{ key }}" class="sm {{ 'on' if key == 'all' }}">{{ name }} ({{ n }})</button>{% endif %}{% endfor %}</div>
-{% for v in views %}{% set rec = v.rows[v.recommended] %}{% set tip = tips_by_match.get(v.match_id) %}
-{% if loop.changed(v.local[:6]) %}<div class="day" data-day>{{ v.local[:6] }}</div>{% endif %}
+{% for g in match_groups %}<details class="grp dgrp" data-grp open><summary class="grp-h"><b>{{ g.label }}</b><small>{{ g.n }} {{ 'zápas' if g.n == 1 else 'zápasy' if g.n < 5 else 'zápasů' }}{{ grpcount(g) }}</small></summary>
+{% for lgp in g.leagues %}<details class="grp lgrp" data-grp {{ 'open' if lgp.tip or g.leagues|length == 1 }}><summary class="grp-h"><b>{{ lgp.name }}</b><small>{{ lgp.views|length }}{{ grpcount(lgp) }}</small></summary>
+{% for v in lgp.views %}{% set rec = v.rows[v.recommended] %}{% set tip = tips_by_match.get(v.match_id) %}
 <details class="card match k-{{ 'tip' if 'tip' in v.tags or 'cz' in v.tags or 'cil' in v.tags else 'value' if 'value' in v.tags else 'none' }}" data-tags="{{ v.tags|join(' ') }}" {{ 'open' if tip }}>
   <summary class="ms"><span class="time">{{ v.local[7:] }}</span>
     <span class="nm">{{ v.name }}<small>{{ leagues[v.league].name if v.league in leagues else v.league }}{% if not v.has_model %} · <span class="neg">bez modelu, jen trh</span>{% endif %}{% if v.cz_count %} · české kurzy: {{ v.cz_count }}{% endif %}</small></span>
@@ -669,7 +676,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
     {% if v.news %}<details class="abox"><summary>Poslední zprávy (titulky)</summary><ul>{% for l in v.news %}<li>{{ l }}</li>{% endfor %}</ul></details>{% endif %}</div>
   <div class="atab" data-atab="t"><h4>Text analýzy ke zkopírování</h4><textarea readonly rows="9" onclick="this.select()">{{ v.post }}</textarea></div></div>
   </details></div>
-</details>
+</details>{% endfor %}</details>{% endfor %}</details>
 {% else %}<section class="empty-list-card">
   <div class="empty-icon">⚽</div>
   <div><h3>Zatím tu nejsou žádné zápasy</h3><p>Načti nadcházející zápasy a jejich kurzy. Potom se zde zobrazí analýzy, modelové pravděpodobnosti, férové kurzy a nalezené příležitosti.</p></div>
@@ -684,9 +691,10 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
   f.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});
   document.querySelectorAll('details.match').forEach(function(m){
    m.style.display=(k=='all'||m.dataset.tags.split(' ').indexOf(k)>=0)?'':'none'});
-  document.querySelectorAll('[data-day]').forEach(function(h){var n=h.nextElementSibling,vis=false;
-   while(n&&!n.hasAttribute('data-day')){if(n.matches('details.match')&&n.style.display!='none')vis=true;n=n.nextElementSibling}
-   h.style.display=vis?'':'none'});});
+  // skupiny den/liga: skryt prazdne, pri filtru rozbalit ty s vysledky
+  document.querySelectorAll('[data-grp]').forEach(function(g){
+   var vis=[].some.call(g.querySelectorAll('details.match'),function(m){return m.style.display!='none'});
+   g.style.display=vis?'':'none';if(vis&&k!='all')g.open=true;});});
  var scanLink=document.querySelector('.js-open-scan');if(scanLink)scanLink.addEventListener('click',function(e){var panel=document.getElementById('manual-scan');if(panel){panel.open=true;panel.scrollIntoView({behavior:'smooth',block:'center'});}});
  document.querySelectorAll('form.czf').forEach(function(form){var data=JSON.parse(form.dataset.prefill||'{}'),sel=form.elements.book;
   var books=Object.keys(data);if(books.length)sel.value=books[0];
@@ -1494,6 +1502,37 @@ MARKET_NAMES = {"1X2": "Výsledek", "DC": "Dvojitá šance", "DNB": "Sázka bez 
                 **{f"OU60_{x}": f"Góly za 60 min {x}" for x in ("3.5", "4.5", "5.5", "6.5", "7.5", "8.5")}}
 
 
+_WEEKDAYS = ("Po", "Út", "St", "Čt", "Pá", "So", "Ne")
+
+
+def _match_groups(views, now: datetime) -> list[dict]:
+    """Zapasy serazene podle vykopu -> skupiny den (cesky cas) -> liga v poradi prvniho vykopu."""
+    def day(dt: datetime) -> date:
+        return (dt.replace(tzinfo=timezone.utc).astimezone(_TZ) if _TZ is not None else dt).date()
+
+    today = day(now)
+    groups: list[dict] = []
+    for v in views:
+        d = day(datetime.fromisoformat(v.kickoff))
+        if not groups or groups[-1]["day"] != d:
+            label = {0: "Dnes", 1: "Zítra"}.get((d - today).days, _WEEKDAYS[d.weekday()])
+            groups.append({"day": d, "label": f"{label} {d.day}. {d.month}.", "leagues": {}, "n": 0, "tip": 0, "cil": 0})
+        g = groups[-1]
+        name = LEAGUES[v.league].name if v.league in LEAGUES else v.league
+        lg = g["leagues"].setdefault(name, {"name": name, "views": [], "tip": 0, "cil": 0})
+        # rozbalena zustava liga s tipem nebo sazkou podle ceskeho kurzu; cil (over kurz) se jen pocita
+        tip = int(bool(getattr(v, "has_tip", False) or {"tip", "cz"} & set(v.tags)))
+        cil = int(not tip and "cil" in v.tags)
+        lg["views"].append(v)
+        g["n"] += 1
+        for k, val in (("tip", tip), ("cil", cil)):
+            lg[k] += val
+            g[k] += val
+    for g in groups:
+        g["leagues"] = list(g["leagues"].values())
+    return groups
+
+
 def _decorate(v, czech_entries) -> None:
     """Doplni k zapasu ceske kurzy (EV, zda vsadit), hlavni/dalsi trhy a stitky pro filtr."""
     league = LEAGUES.get(v.league)
@@ -1829,6 +1868,7 @@ def create_app(database_url: str | None = None) -> Flask:
             msg=msg,
             err=err,
             views=views,
+            match_groups=_match_groups(views, now) if tab == "prehled" or tab not in valid_tabs else [],
             combos=combos,
             partners=partners,
             tips_by_match=tips_by_match,

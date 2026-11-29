@@ -165,3 +165,20 @@ def test_overview_head_and_matches_grouped_by_day_and_league(tmp_path):
     html = create_app(url).test_client().get("/?tab=prehled").get_data(as_text=True)
     assert html.count('class="grp dgrp" data-grp') == 2 and 'class="grp lgrp" data-grp' in html
     assert '<div class="card hq">' in html and 'id="autost"' in html and 'dashboard-kpis' not in html
+
+
+def test_subtabs_paging_and_remembered_groups(tmp_path):
+    """29.11.2026 UI kroky 3-4: Profil 4 a Sledovani maji podzalozky (bez JS je videt vse pod sebou),
+    dlouhe tabulky vyhodnocenych se strankuji a skupiny zapasu si pamatuji rozbaleni."""
+    from tipsbot.web import create_app
+
+    c = create_app(f"sqlite:///{tmp_path / 's.db'}").test_client()
+    p4 = c.get("/?tab=profil4").get_data(as_text=True)
+    for k in ("zap", "tip", "eval", "intel", "perf", "nhl"):
+        assert f'<section data-sub="{k}"' in p4
+    assert 'data-subtabs="p4"' in p4 and 'id="p4nhl"' in p4
+    sl = c.get("/?tab=sledovani").get_data(as_text=True)
+    for k in ("cek", "done", "stat"):
+        assert f'<section data-sub="{k}"' in sl
+    assert 'table class="cardt" data-page="40"' in sl and "Jak model vydělává" in sl
+    assert 'data-page="30"' in c.get("/?tab=tikety").get_data(as_text=True)

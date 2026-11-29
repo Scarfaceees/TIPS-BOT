@@ -222,7 +222,7 @@ td .mc-det{border:0;padding:6px 0 0;min-width:280px;white-space:normal}
 .mcard:not(.rec)>summary .mc-grid small,.mcard:not(.rec)>summary .mc-grid .na,.mcard:not(.rec)>summary .mc-st:not(:has(.warnt)),.mcard:not(.rec)>summary .mc-more{display:none}
 .mcard{margin:6px 0}
 /* analyza zapasu: zalozky a sbalitelne bloky */
-.atab-bar{margin:8px 0}.atab-bar .ghostc{background:transparent}
+.atab-bar{margin:8px 0}.atab-bar.mfilt:not([hidden]){display:flex!important}.atab-bar .ghostc{background:transparent}
 .atab{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:6px 10px;align-items:start;margin-top:6px}
 .atabs.js .atab{display:none}.atabs.js .atab.on{display:grid}.atab>h4,.atab>textarea,.atab>p{grid-column:1/-1}
 .abox{border:1px solid var(--line);border-radius:10px;background:#f9fbfe;padding:0 12px}.abox>summary{cursor:pointer;padding:9px 0;font-weight:650;font-size:14px}
@@ -234,6 +234,9 @@ td .mc-det{border:0;padding:6px 0 0;min-width:280px;white-space:normal}
 .hq-stats b em{font-style:normal;font-size:13px;font-weight:600;color:var(--muted)}.hq-stats small{color:var(--muted);font-size:12px}
 .hq-auto{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.hq-auto b{font-size:15px}.hq .fold{margin-top:4px}.hq .notes{margin-top:6px;max-height:260px;overflow:auto}
 @media(max-width:720px){.hq-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hq-stats b{font-size:17px}}
+/* podzalozky (Profil 4, Sledovani) a strankovani; bez JS je videt vse */
+.subbar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.subtabs.js>section[data-sub]{display:none}.subtabs.js>section.on{display:block}
+tr[hidden]{display:none!important}button.more{margin:8px 0}#match-list [data-gall]{vertical-align:middle;margin-left:6px}
 /* zapasy seskupene podle dne a ligy */
 .grp>summary.grp-h{display:flex;align-items:baseline;gap:8px;padding:8px 4px}.grp>summary.grp-h::before{content:"▸";color:var(--muted)}.grp[open]>summary.grp-h::before{content:"▾"}
 .grp-h small{color:var(--muted);font-size:12px}.dgrp{margin:12px 0 2px}.dgrp>summary.grp-h{border-bottom:1px solid var(--line)}
@@ -611,15 +614,15 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 <table>{% for b in check %}<tr><td>{{ b.view.local }}</td><td>{{ b.view.name }}</td><td>{{ b.row.label }}</td><td class="num">{{ '%.2f'|format(b.row.cz[0]) }}</td><td class="num">{{ '%+.1f'|format(b.row.cz_ev * 100) }} %</td></tr>{% endfor %}</table>
 <div class="muted">Model na trzích s góly zatím nemá ověřenou přesnost (Sledování modelu). Takhle velký čekaný zisk proti kanceláři bývá spíš chyba než příležitost.</div></details>{% endif %}
 
-<h2 id="match-list">Zápasy <span class="count-pill">{{ views|length }}</span></h2>
+<h2 id="match-list">Zápasy <span class="count-pill">{{ views|length }}</span>{% if match_groups %} <button type="button" class="ghost sm" data-gall>Rozbalit vše</button>{% endif %}</h2>
 <div class="filters" id="flt" style="margin-bottom:6px">
 {% for key, name in (('all', 'Vše'), ('cz', 'Vsadit podle českých kurzů'), ('tip', 'Tipy'), ('cil', 'Cíle – ověř kurz'), ('value', 'Výhodné'), ('none', 'Nevýhodné')) %}
 {% set n = views|length if key == 'all' else tag_counts.get(key, 0) %}
 {% if n %}<button type="button" data-f="{{ key }}" class="sm {{ 'on' if key == 'all' }}">{{ name }} ({{ n }})</button>{% endif %}{% endfor %}</div>
-{% for g in match_groups %}<details class="grp dgrp" data-grp open><summary class="grp-h"><b>{{ g.label }}</b><small>{{ g.n }} {{ 'zápas' if g.n == 1 else 'zápasy' if g.n < 5 else 'zápasů' }}{{ grpcount(g) }}</small></summary>
-{% for lgp in g.leagues %}<details class="grp lgrp" data-grp {{ 'open' if lgp.tip or g.leagues|length == 1 }}><summary class="grp-h"><b>{{ lgp.name }}</b><small>{{ lgp.views|length }}{{ grpcount(lgp) }}</small></summary>
+{% for g in match_groups %}<details class="grp dgrp" data-grp data-remember id="g-{{ g.day }}" open><summary class="grp-h"><b>{{ g.label }}</b><small>{{ g.n }} {{ 'zápas' if g.n == 1 else 'zápasy' if g.n < 5 else 'zápasů' }}{{ grpcount(g) }}</small></summary>
+{% for lgp in g.leagues %}<details class="grp lgrp" data-grp data-remember id="g-{{ g.day }}-{{ lgp.name|replace(' ', '-') }}" {{ 'open' if lgp.tip or g.leagues|length == 1 }}><summary class="grp-h"><b>{{ lgp.name }}</b><small>{{ lgp.views|length }}{{ grpcount(lgp) }}</small></summary>
 {% for v in lgp.views %}{% set rec = v.rows[v.recommended] %}{% set tip = tips_by_match.get(v.match_id) %}
-<details class="card match k-{{ 'tip' if 'tip' in v.tags or 'cz' in v.tags or 'cil' in v.tags else 'value' if 'value' in v.tags else 'none' }}" data-tags="{{ v.tags|join(' ') }}" {{ 'open' if tip }}>
+<details data-remember id="m-{{ v.match_id }}" class="card match k-{{ 'tip' if 'tip' in v.tags or 'cz' in v.tags or 'cil' in v.tags else 'value' if 'value' in v.tags else 'none' }}" data-tags="{{ v.tags|join(' ') }}" {{ 'open' if tip }}>
   <summary class="ms"><span class="time">{{ v.local[7:] }}</span>
     <span class="nm">{{ v.name }}<small>{{ leagues[v.league].name if v.league in leagues else v.league }}{% if not v.has_model %} · <span class="neg">bez modelu, jen trh</span>{% endif %}{% if v.cz_count %} · české kurzy: {{ v.cz_count }}{% endif %}</small></span>
     {% if v.cz_best %}<span class="rc"><b>{{ v.cz_best.label }}</b> @ {{ '%.2f'|format(v.cz_best.cz[0]) }} <span class="badge tipb">VSADIT</span><small>{{ v.cz_best.cz[1] }} · čekaný zisk {{ '%+.1f'|format(v.cz_best.cz_ev * 100) }} %</small></span>
@@ -746,7 +749,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 <div class="tile {{ 'good' if (rec.yield_pct or 0) >= 0 else 'bad' }}"><span>Výnos</span><b>{{ '%+.1f %%'|format(rec.yield_pct) if rec.yield_pct is not none else '–' }}</b></div></div>
 <div class="muted">Výsledky ({{ rec.n }} sázek): největší propad {{ '%.0f'|format(rec.max_drawdown) }} {{ cur }} · nejdelší série proher {{ rec.longest_losing }}{% if rec.current_losing %} (teď {{ rec.current_losing }}){% endif %}</div>
 {% if rec.n < 30 %}<div class="muted note-inline">Při {{ rec.n }} sázkách jsou čísla jen orientační (potřeba desítky až stovky).</div>{% endif %}</div>{% endif %}
-<div class="card tablewrap"><table class="cardt"><tr><th>Den</th><th>Zápas</th><th>Výběr</th><th>Kancelář</th><th class="num">Kurz</th><th class="num">Vklad</th><th>Výsledek</th><th class="num">Zisk / ztráta</th><th class="num" title="o kolik lepší kurz jsi vzal než ten těsně před zápasem; dlouhodobě v plusu = sázíš chytře">Proti závěr. kurzu</th></tr>
+<div class="card tablewrap"><table class="cardt" data-page="30"><tr><th>Den</th><th>Zápas</th><th>Výběr</th><th>Kancelář</th><th class="num">Kurz</th><th class="num">Vklad</th><th>Výsledek</th><th class="num">Zisk / ztráta</th><th class="num" title="o kolik lepší kurz jsi vzal než ten těsně před zápasem; dlouhodobě v plusu = sázíš chytře">Proti závěr. kurzu</th></tr>
 {% for k in settled %}<tr class="r-{{ k.status }}"><td class="muted">{{ k.match_day.strftime('%d.%m.%Y') }}</td><td>{% if legs_by_ticket.get(k.id) %}<b>AKU ({{ legs_by_ticket[k.id]|length }} zápasy)</b>{{ leglist(legs_by_ticket[k.id]) }}{% else %}<b>{{ k.match_name or k.match_id }}</b>{% endif %}{% if k.test %} <span class="badge warn">TEST – mimo bankroll</span>{% endif %}</td>
 <td>{{ 'kombinace' if legs_by_ticket.get(k.id) else k.market|bet(k.selection, k.match_name) }}</td><td>{{ k.bookmaker }}</td><td class="num" data-l="kurz">{{ '%.2f'|format(k.odds) }}</td><td class="num" data-l="vklad">{{ '%.0f'|format(k.stake) }}</td>
 <td>{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(k.status, k.status) }}</td>
@@ -813,8 +816,8 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 <td>{% if c.status == 'candidate' %}<span class="badge tipb">kandidát</span>{% else %}<span class="badge">odmítnuto</span><div class="muted">{{ c.reasons|replace('[', '')|replace(']', '')|replace('"', '') }}</div>{% endif %}{% if c.result %} <span class="res {{ c.result }}">{{ c.result }}</span> <span class="muted">{{ c.score }}</span>{% endif %}{% if c.clv is not none %}<div class="muted">CLV {{ '%+.1f %%'|format(c.clv * 100) }} ({{ c.closing_kind }})</div>{% endif %}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">Zatím žádný kandidát – vzniknou při dalších skenech automatu z už stažených kurzů (žádné další dotazy na API).</td></tr>{% endfor %}</table></div>{% endif %}
 {% else %}
-<div class="cols"><aside>
-{{ score_form('sledovani', 'vybery') }}
+<div class="subtabs" data-subtabs="sled" data-default="cek">
+<section data-sub="stat" data-label="Statistika" data-pos="3">
 <div class="card sec-ok"><b>Jak model vydělává</b> <span class="muted">({{ prof.name }}: {{ prof.about }}; sázka 1 jednotky bez peněz)</span>
 {% if pst.settled %}<div class="tiles">
 <div class="tile"><span>Vyhodnoceno</span><b>{{ pst.settled }}</b></div>
@@ -848,16 +851,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 <div class="p4kv">P3: {{ p3pair.a.settled }} vyhodn.{% if p3pair.a.roi is not none %}, yield {{ '%+.1f %%'|format(p3pair.a.roi * 100) }}{% endif %} · stín: {{ p3pair.b.settled }} vyhodn.{% if p3pair.b.roi is not none %}, yield {{ '%+.1f %%'|format(p3pair.b.roi * 100) }}{% endif %}</div>
 <div class="muted">Stínový profil měří, jak by Profil 3 vybíral bez kruhové reference. Produkční Profil 3 se nemění.</div></div>{% endif %}
 <form class="row" method="post" action="{{ url_for('settle_all') }}"><input type="hidden" name="tab" value="sledovani"><input type="hidden" name="profile" value="{{ prof.key }}"><button class="ghost">Stáhnout výsledky a vyhodnotit automaticky</button></form></div>
-<details class="fold card"><summary>Přidat vlastní výběr do sledování</summary>
-<form method="post" action="{{ url_for('paper_add') }}"><input type="hidden" name="tab" value="sledovani"><input type="hidden" name="profile" value="{{ prof.key }}"><div class="grid2" style="margin-top:8px">
-  <label>Zápas<input name="name" list="matchlist" placeholder="vyber nebo napiš" autocomplete="off" required></label>
-  <label>Den zápasu<input name="day" type="date" value="{{ today }}" required></label>
-  <label>Trh<select name="market">{% for m, nm in market_names.items() if not m.startswith(('OU_2.0', 'OU_4.0', 'OU60_', 'MONEYLINE')) %}<option value="{{ m }}" {{ 'selected' if m == 'OU_2.5' }}>{{ nm }}</option>{% endfor %}</select></label>
-  <label>Výběr<select name="selection" data-for="market" required></select></label>
-  <label>Kancelář<select name="book">{% for b in books %}<option {{ 'selected' if b == 'tipsport' }}>{{ b }}</option>{% endfor %}</select></label>
-  <label>Kurz<input name="odds" type="number" step="0.01" min="1.01" required></label>
-</div><div class="row"><button>Přidat do sledování</button></div></form></details>
-</aside><div class="colmain">
+</section><section data-sub="cek" data-label="Čeká ({{ paper_open|length }})" data-pos="1">
 <h2>Čeká na výsledek ({{ paper_open|length }})</h2>
 <div class="card sec-warn tablewrap"><table class="cardt"><tr><th>Zápas</th><th>Výběr</th><th class="num">Kurz</th><th class="num">Model</th><th class="num" title="kolik průměrně vyděláš na každých 100 Kč vsazených, pokud odhad modelu sedí (+10 % = +10 Kč na 100 Kč)">Čekaný zisk</th><th></th></tr>
 {% macro pname(p) %}{% if p.legs %}{% for x in p.legs %}<div><b>{{ x.label }}</b> – {{ x.name }} @ {{ '%.2f'|format(x.odds) }}{% if x.result %} <span class="res {{ 'won' if x.result in ('won', 'half_won') else 'lost' if x.result in ('lost', 'half_lost') else '' }}">{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(x.result, x.result) }}</span> <span class="muted">{{ x.score }}</span>{% endif %}</div>{% endfor %}{% else %}{{ p.name }}{% endif %}{% endmacro %}
@@ -881,13 +875,24 @@ Trhy: {{ a.markets|join(', ') }}. V pásmu kurzů posouzeno {{ a.checked }} sáz
 <br><span class="muted">rozbor {{ a.t[:16]|replace('T', ' ') }} UTC</span></div></details>
 {% else %}<div class="muted">Zatím žádný rozbor – objeví se po nejbližším skenu.</div>{% endfor %}</div>
 {% endif %}
-{% set nskip = paper_done|selectattr('id', 'in', done_skip)|list|length %}<details class="fold card" {{ 'open' if paper_done }}><summary>Vyhodnoceno ({{ paper_done|length }}{% if nskip %}, započítáno {{ paper_done|length - nskip }}{% endif %})</summary>
+{{ score_form('sledovani', 'vybery') }}
+<details class="fold card"><summary>Přidat vlastní výběr do sledování</summary>
+<form method="post" action="{{ url_for('paper_add') }}"><input type="hidden" name="tab" value="sledovani"><input type="hidden" name="profile" value="{{ prof.key }}"><div class="grid2" style="margin-top:8px">
+  <label>Zápas<input name="name" list="matchlist" placeholder="vyber nebo napiš" autocomplete="off" required></label>
+  <label>Den zápasu<input name="day" type="date" value="{{ today }}" required></label>
+  <label>Trh<select name="market">{% for m, nm in market_names.items() if not m.startswith(('OU_2.0', 'OU_4.0', 'OU60_', 'MONEYLINE')) %}<option value="{{ m }}" {{ 'selected' if m == 'OU_2.5' }}>{{ nm }}</option>{% endfor %}</select></label>
+  <label>Výběr<select name="selection" data-for="market" required></select></label>
+  <label>Kancelář<select name="book">{% for b in books %}<option {{ 'selected' if b == 'tipsport' }}>{{ b }}</option>{% endfor %}</select></label>
+  <label>Kurz<input name="odds" type="number" step="0.01" min="1.01" required></label>
+</div><div class="row"><button>Přidat do sledování</button></div></form></details>
+</section><section data-sub="done" data-label="Vyhodnoceno ({{ paper_done|length }})" data-pos="2">
+{% set nskip = paper_done|selectattr('id', 'in', done_skip)|list|length %}<details class="fold card" open><summary>Vyhodnoceno ({{ paper_done|length }}{% if nskip %}, započítáno {{ paper_done|length - nskip }}{% endif %})</summary>
 {% if nskip %}<input type="checkbox" id="konly" class="konly"><label for="konly" class="muted"> zobrazit jen započítané do statistiky</label>{% endif %}
-<div class="tablewrap"><table class="cardt"><tr><th>Zápas</th><th>Výběr</th><th class="num">Kurz</th><th>Skóre</th><th>Výsledek</th><th class="num">Zisk (j.)</th></tr>
+<div class="tablewrap"><table class="cardt" data-page="40"><tr><th>Zápas</th><th>Výběr</th><th class="num">Kurz</th><th>Skóre</th><th>Výsledek</th><th class="num">Zisk (j.)</th></tr>
 {% for p in paper_done %}<tr class="r-{{ p.result }}{{ ' kskip' if p.id in done_skip }}"><td>{{ pname(p) }}<div class="muted">{{ p.day }}</div>{{ prozbor(p) }}</td><td>{{ p.market|bet(p.selection, p.name) }}</td><td class="num" data-l="kurz">{{ '%.2f'|format(p.odds) }}</td><td data-l="skóre">{{ p.score or '–' }}</td><td><span class="res {{ p.result }}">{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno'}.get(p.result, p.result) }}</span></td>
 <td class="num {{ 'pos' if p.profit >= 0 else 'neg' }}">{{ '%+.2f'|format(p.profit) }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">Zatím nic.</td></tr>{% endfor %}</table></div></details>
-</div></div>
+</section></div>
 {% endif %}
 
 {% elif tab == 'overeni' %}
@@ -1058,6 +1063,8 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 <div class="p4cats">{% for cat in v.categories if cat.tip and not cat.same_as_a %}{{ p4tip(cat.tip, cat.name) }}{% endfor %}</div>
 <div class="p4catnote">{% for cat in v.categories if not cat.tip or cat.same_as_a %}<span><b>{{ cat.name }}</b>: {{ 'stejný tip jako A' if cat.same_as_a else 'nic nesplňuje podmínky' }}</span>{% endfor %}</div>{% endmacro %}
 
+<div class="subtabs" data-subtabs="p4" data-default="{{ 'tip' if p4.tips else 'zap' }}"{% if p4.detail or (p4.view and p4.view.kind == 'analysis') %} data-force="zap"{% endif %}>
+<section data-sub="zap" data-label="Zápasy" data-pos="2">
 <div class="stats p4stats">
 <div class="stat"><span>Klíč API-Football</span><b class="{{ 'pos' if p4.key else 'neg' }}">{{ 'nastaven' if p4.key else 'chybí' }}</b><small>{% if not p4.key %}<a href="{{ url_for('index', tab='nastaveni') }}">uložit v Nastavení</a>{% else %}API-Football v3{% endif %}</small></div>
 {% if p4.budget %}<div class="stat"><span>Kvóta dnes</span><b>{{ p4.budget.used }} / {{ p4.budget.limit }}</b><small>využito požadavků</small><i class="meter" aria-hidden="true"><i style="width:{{ (100 * p4.budget.used / p4.budget.limit)|round|int if p4.budget.limit else 0 }}%"></i></i></div>
@@ -1126,13 +1133,15 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 {% if v.narrative %}<div class="muted">Shrnutí: {{ v.narrative }}</div>{% endif %}<div class="muted">Kontext je jen informace – matematické výsledky nemění.</div></div></div>
 {% if v.notes %}<div class="card note"><b>Poznámky</b><ul>{% for n in v.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>{% endif %}
 {% elif not p4.error %}<div class="card empty-list-card"><span class="empty-icon">🧠</span><div><b>Zatím žádný sken</b><div class="muted">Spusť „Dnešní sken“ nebo „Nadcházející 48 h“. Výsledky se tu zobrazí jako karty s verdiktem a nejlepšími možnostmi.</div></div></div>{% endif %}
+{% if p4.report %}<details class="fold card"><summary>Poslední textový výstup (ke zkopírování)</summary><pre class="p4pre">{{ p4.report }}</pre></details>{% endif %}
+</section><section data-sub="tip" data-label="Tipy" data-pos="1">
 {% set tp = p4.tips %}{% if tp %}<h2 id="p4tips">Tipy Profilu 4</h2>
 <div class="card"><div class="muted">Každý tip Profilu 4 se po zápase vyhodnotí sám (automat zhruba 2,5 h po výkopu, nebo tlačítko „Vyhodnotit skončené“). Počítá se 1 jednotka na tip, opakovaně uložený tip jednoho zápasu jen jednou. CLV = kurz proti závěrečnému férovému kurzu.</div>
 <div class="stats p4stats">{% for name, s in (('Schválené sázky', tp.approved), ('Jen WATCH (nesázet)', tp.watch)) %}
 <div class="stat"><span>{{ name }}</span><b>{{ s.n }}</b><small>vyhodnoceno{% if loop.first %} · čeká {{ tp.open }}{% endif %}</small></div>
 <div class="stat"><span>Zisk · úspěšnost</span><b class="{{ 'pos' if s.profit >= 0 else 'neg' }}">{{ '%+.2f'|format(s.profit) }} j.</b><small>{{ ('%.0f %%'|format(s.win_rate * 100)) if s.n else '–' }} výher · yield {{ ('%+.1f %%'|format(s.yield * 100)) if s.n else '–' }}</small></div>
 <div class="stat"><span>CLV</span><b>{{ ('%+.1f %%'|format(s.avg_clv * 100)) if s.clv_n else '–' }}</b><small>{{ s.clv_n }} se závěrečným kurzem · {{ s.yield_status }}</small></div>{% endfor %}</div></div>
-<div class="card tablewrap"><table class="cardt"><tr><th>Výkop</th><th>Zápas</th><th>Tip</th><th>Rozhodnutí</th><th>Výsledek</th><th class="num">Zisk (j.)</th><th class="num">CLV</th></tr>
+<div class="card tablewrap"><table class="cardt" data-page="30"><tr><th>Výkop</th><th>Zápas</th><th>Tip</th><th>Rozhodnutí</th><th>Výsledek</th><th class="num">Zisk (j.)</th><th class="num">CLV</th></tr>
 {% for r in tp.rows %}<tr class="{{ ('r-' ~ r.result) if r.result }}"><td class="muted">{{ (r.kickoff or '')[:16]|replace('T', ' ') }}</td><td><b>{{ r.match }}</b><div class="muted">{{ r.league }}</div></td>
 <td>{{ r.label }} @ <b>{{ '%.2f'|format(r.odds) }}</b> <span class="muted">{{ r.bookmaker }}</span></td>
 <td><span class="badge {{ 'tipb' if r.decision == 'APPROVED BET' else 'warn' }}">{{ 'SCHVÁLENO' if r.decision == 'APPROVED BET' else 'WATCH' }}</span></td>
@@ -1140,6 +1149,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 <td class="num {{ 'pos' if (r.profit or 0) >= 0 else 'neg' }}">{{ '%+.2f'|format(r.profit) if r.profit is not none else '–' }}</td>
 <td class="num">{{ '%+.1f %%'|format(r.clv * 100) if r.clv is not none else '–' }}</td></tr>
 {% else %}<tr><td colspan="7" class="muted">Zatím žádný schválený ani WATCH tip.</td></tr>{% endfor %}</table></div>{% endif %}
+</section><section data-sub="eval" data-label="Úspěšnost" data-pos="3">
 {% set ev = p4.eval %}<h2 id="p4eval">Úspěšnost modelů</h2>
 {% if ev %}<div class="card"><div class="muted">Přepočet po každém vyhodnocení (automat každou hodinu, nebo tlačítko „Úspěšnost modelů“), naposledy {{ ev.t[:16]|replace('T', ' ') }} UTC. Průkaznost podle 95% intervalu z bootstrapu po zápasech; pod 30 zápasy jen orientačně.</div>
 {% set c = ev.calibration %}{% if c and c.models %}<h3>Jak přesně modely odhadují šance</h3>
@@ -1154,6 +1164,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 {% for k, s in ev.groups[g].items() if s.n %}<tr><td>{{ k }}</td><td class="num">{{ s.n }}</td><td class="num {{ 'pos' if s.profit >= 0 else 'neg' }}">{{ '%+.2f'|format(s.profit) }}</td><td class="num">{{ '%+.1f %%'|format(s.yield * 100) }}</td><td class="num">{{ ('%+.1f %%'|format(s.avg_clv * 100)) if s.clv_n else '–' }}</td></tr>
 {% else %}<tr><td colspan="5" class="muted">zatím nic vyhodnoceno</td></tr>{% endfor %}</table></div></details>{% endfor %}</div>
 {% else %}<div class="card muted">Zatím nespočítáno – klikni na „Úspěšnost modelů“ nahoře, nebo počkej na automat (po vyhodnocení zápasů).</div>{% endif %}
+</section><section data-sub="intel" data-label="Kalibrace" data-pos="4">
 {% set ig = p4.intel %}<h2 id="p4intel">Intelligence &amp; Calibration</h2>
 <div class="card"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><div class="muted">Měří, jak přesné jsou šance modelů A–D proti trhu, kde systém funguje a kde ne. Počítá se jen z uložených dat (bez API) – automat po každém vyhodnocení{% if ig %}, naposledy {{ ig.t[:16]|replace('T', ' ') }} UTC{% endif %}.</div>
 <form method="post" action="{{ url_for('profil4_intel') }}" style="margin:0"><button class="ghost sm">Přepočítat</button></form></div>
@@ -1225,6 +1236,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 {% for ch in ig.leakage.checks %}<div class="p4kv">{{ '✓' if ch.ok else '✗' }} {{ ch.name }}: <b>{{ ch.count }}</b> <span class="muted">– {{ ch.note }}</span></div>{% endfor %}
 <div class="muted">Z kalibrace vyřazeno: {{ ig.dropped['po_výkopu'] }} předpovědí po výkopu, {{ ig.dropped['opakované'] }} opakovaných skenů.</div></details>
 {% else %}<div class="card muted">Zatím nespočítáno – klikni na „Přepočítat“ nebo počkej na automat.</div>{% endif %}
+</section><section data-sub="perf" data-label="Výkon a CLV" data-pos="5">
 {% macro ppc(x, d=1) %}{{ '–' if x is none else ('%+.' ~ d ~ 'f %%')|format(x * 100) }}{% endmacro %}
 {% macro pci(c) %}{% if c %} <small>({{ '%+.1f'|format(c[0] * 100) }} až {{ '%+.1f'|format(c[1] * 100) }} %)</small>{% endif %}{% endmacro %}
 {% macro pf4(x) %}{{ '–' if x is none else '%.4f'|format(x) }}{% endmacro %}
@@ -1286,7 +1298,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 <details class="fold"><summary>Metodika výpočtu</summary>{% for k, v in fi.method.items() %}<div class="p4kv"><b>{{ k }}</b>: {{ v }}</div>{% endfor %}</details>
 <div class="muted">{{ pp.note }}</div>
 {% else %}<div class="card muted">Zatím nespočítáno – klikni na „Přepočítat“ nebo počkej na automat (po vyhodnocení zápasů, jinak jednou denně).</div>{% endif %}
-{% if p4.report %}<details class="fold card"><summary>Poslední textový výstup (ke zkopírování)</summary><pre class="p4pre">{{ p4.report }}</pre></details>{% endif %}
+</section><section data-sub="nhl" data-label="NHL" data-pos="6">
 <h2 id="p4nhl">NHL</h2>
 {% set n = p4.nhl %}{% if n %}<div class="card"><div class="muted">Automat rozebere každých 6 hodin (a ráno) všechny zápasy NHL na 48 h ze zahraničních kurzů, které právě stáhl – kredity navíc nespotřebuje. Modely: A model bota (xG, brankáři, únava), B trh (Pinnacle / medián bez marže), C smíšený, D konzervativní. Stejná kontrolní vrstva a pravidla jako u fotbalu; vyhodnocení z NHL API.</div>
 <div class="muted" style="margin-top:6px">Rozbor {{ n.when }}{% if n.odds_time %} · kurzy staženy {{ n.odds_time }}{% endif %} · zápasů {{ n.matches|length }} · schválených sázek {{ n.approved }}</div>
@@ -1297,6 +1309,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 {% if m.markets %}<details class="fold"><summary>Všechny trhy ({{ m.markets|length }})</summary>{{ p4markets(m.markets, m.best.key if m.best else '') }}</details>{% endif %}</details>
 {% endfor %}{% if p4.nhl_report %}<details class="fold card"><summary>Textový výstup NHL</summary><pre class="p4pre">{{ p4.nhl_report }}</pre></details>{% endif %}
 {% else %}<div class="card muted">NHL zatím nebylo rozebráno – udělá to automat při dalším průchodu.</div>{% endif %}
+</section></div>
 
 {% elif tab == 'kalkulacka' %}
 {{ page_head('Nástroje', 'Value kalkulačka', 'Spočítá čekaný zisk, férový kurz a doporučený vklad podle Kellyho pro jakoukoli sázku. Nic se neukládá.') }}
@@ -1477,6 +1490,35 @@ Když se jednička zraní nebo přijde o místo, nastav tu, kdo teď chytá – 
   var r=JSON.parse(sel.dataset.roster),team=sel.form.elements.team;
   function upd(){sel.innerHTML='';(r[team.value]||[]).forEach(function(x){var e=document.createElement('option');e.value=x[0];e.textContent=x[0]+' ('+x[1]+' záp.)';sel.appendChild(e)});}
   team.addEventListener('change',upd);upd();});
+ // podzalozky, strankovani, pamatovani rozbaleni (bez JS je videt vse)
+ var OPEN={};try{OPEN=JSON.parse(localStorage.getItem('tb-open')||'{}')}catch(e){}
+ function saveOpen(){try{var ks=Object.keys(OPEN);ks.slice(0,Math.max(0,ks.length-300)).forEach(function(x){delete OPEN[x]});localStorage.setItem('tb-open',JSON.stringify(OPEN))}catch(e){}}
+ document.querySelectorAll('details[data-remember][id]').forEach(function(d){if(d.id in OPEN)d.open=OPEN[d.id];
+  d.addEventListener('toggle',function(){delete OPEN[d.id];OPEN[d.id]=d.open;saveOpen()})});
+ var gall=document.querySelector('[data-gall]');if(gall)gall.addEventListener('click',function(){
+  var gs=document.querySelectorAll('details.grp'),op=[].some.call(gs,function(g){return !g.open&&g.style.display!='none'});
+  gs.forEach(function(g){g.open=op});gall.textContent=op?'Sbalit vše':'Rozbalit vše';});
+ document.querySelectorAll('[data-subtabs]').forEach(function(box){
+  var key='tb-sub-'+box.dataset.subtabs,secs=[].filter.call(box.children,function(x){return x.matches('section[data-sub]')&&x.children.length});
+  if(secs.length<2)return;
+  var bar=document.createElement('div');bar.className='subbar';
+  secs.slice().sort(function(x,y){return (x.dataset.pos||50)-(y.dataset.pos||50)}).forEach(function(x){var b=document.createElement('button');
+   b.type='button';b.className='chip';b.dataset.sub=x.dataset.sub;b.textContent=x.dataset.label;bar.appendChild(b)});
+  box.insertBefore(bar,box.firstChild);box.classList.add('js');
+  function has(k){return secs.some(function(x){return x.dataset.sub==k})}
+  function show(k,save){secs.forEach(function(x){x.classList.toggle('on',x.dataset.sub==k)});
+   bar.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.sub==k)});if(save)try{localStorage.setItem(key,k)}catch(e){}}
+  bar.addEventListener('click',function(e){var b=e.target.closest('button');if(b)show(b.dataset.sub,true)});
+  var k=null,h=location.hash&&document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if(h)secs.forEach(function(x){if(x.contains(h))k=x.dataset.sub});
+  if(!k&&box.dataset.force)k=box.dataset.force;
+  if(!k)try{k=localStorage.getItem(key)}catch(e){}
+  if(!has(k))k=box.dataset.default;if(!has(k))k=secs[0].dataset.sub;
+  show(k,false);if(h)h.scrollIntoView();});
+ document.querySelectorAll('table[data-page]').forEach(function(t){var n=+t.dataset.page,rows=[].slice.call(t.rows,1),shown=n;
+  if(rows.length<=n)return;var btn=document.createElement('button');btn.type='button';btn.className='ghost sm more';
+  function upd(){rows.forEach(function(r,i){r.hidden=i>=shown});btn.hidden=shown>=rows.length;btn.textContent='Zobrazit další ('+(rows.length-shown)+')'}
+  btn.addEventListener('click',function(){shown+=n;upd()});(t.closest('.tablewrap')||t).after(btn);upd();});
  // automat: po kliknuti na "Spustit ted" sleduje stav a po dobehnuti obnovi stranku
  var a=document.getElementById('autost');
  if(a&&a.dataset.poll){var t0=a.dataset.t;setInterval(function(){

@@ -106,3 +106,30 @@ def test_overview_combo_has_analysis(tmp_path):
     part = html[start:html.index("dashboard-main-column", start)]
     assert "<summary>rozbor</summary>" in part and "Arsenal - Chelsea: Proč tento výběr" in part
     assert "Leeds - Fulham: Očekávané skóre (model)" in part and "Očekávané góly Leeds - Fulham" in part
+
+
+def test_match_analysis_split_into_tabs(tmp_path):
+    """29.11.2026 UI: rozbor zapasu je v zalozkach (zapas / domaci / hoste / absence / text), bloky jsou sbalitelne
+    a formular ceskych kurzu je sbaleny."""
+    from tipsbot.web import create_app
+
+    ko = (utcnow() + timedelta(days=1)).replace(microsecond=0).isoformat()
+    r = Row("1X2", "1", "Výhra Arsenal", 0.7, 0.7, 0.7, 1 / 0.7, 1.6, "pinnacle", 12.0, "tip")
+    v = MatchView("Arsenal - Chelsea", "ENG1", "Arsenal - Chelsea", ko, True, [r], 0, "TIP")
+    v.sections = [{"title": "Očekávané skóre (model)", "lines": ["model řádek"]},
+                  {"title": "Arsenal: Forma", "lines": ["forma domácích"]},
+                  {"title": "Chelsea: Zranění", "lines": ["zranění hostů"]}]
+    url = f"sqlite:///{tmp_path / 'o.db'}"
+    with make_session_factory(url)() as s:
+        led = Ledger(s)
+        led.deposit(1000)
+        led.set_analysis("ENG1", analysis.dumps([v]), utcnow())
+        s.commit()
+    html = create_app(url).test_client().get("/?tab=prehled").get_data(as_text=True)
+    part = html[html.index("Podrobná analýza a podklady"):]
+    for k, text in (("m", "model řádek"), ("h", "forma domácích"), ("a", "zranění hostů")):
+        tab = part[part.index(f'<div class="atab" data-atab="{k}">'):]
+        assert text in tab[:tab.index("</div>")]
+    assert '<summary>Forma</summary>' in part and '<summary>Zranění</summary>' in part  # bez predpony tymu
+    assert 'data-atab="h">Arsenal</button>' in part and 'data-atab="a">Chelsea</button>' in part
+    assert '<details class="czbox fold"><summary>Zadat kurzy z české kanceláře' in html

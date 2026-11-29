@@ -213,6 +213,22 @@ td .mc-det{border:0;padding:6px 0 0;min-width:280px;white-space:normal}
 .mfilt{gap:6px;flex-wrap:wrap;margin:2px 0 8px}.chip{background:#edf3fb;color:#29415f;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:14px;box-shadow:none;min-height:36px}
 .chip small{opacity:.7;margin-left:2px}.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}.chip:disabled{opacity:.4;cursor:default;transform:none}
 .mc-more-list>summary{padding:10px 2px;font-weight:650}
+/* 29.11.2026 kompaktni karta trhu: radek s hlavnimi cisly, detail po klepnuti (doporuceny trh zustava velky) */
+.mcard:not(.rec)>summary{padding:9px 30px 9px 12px;position:relative}
+.mcard:not(.rec)>summary::after{content:"▾";position:absolute;right:12px;top:10px;color:var(--muted)}.mcard:not(.rec)[open]>summary::after{content:"▴"}
+.mcard:not(.rec) .mc-head b{font-size:14px}
+.mcard:not(.rec)>summary .mc-grid{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px}
+.mcard:not(.rec)>summary .mc-grid span{display:inline;text-transform:none;letter-spacing:0;font-size:12px;margin-right:3px}
+.mcard:not(.rec)>summary .mc-grid b{display:inline;font-size:14px}
+.mcard:not(.rec)>summary .mc-grid small,.mcard:not(.rec)>summary .mc-grid .na,.mcard:not(.rec)>summary .mc-st:not(:has(.warnt)),.mcard:not(.rec)>summary .mc-more{display:none}
+.mcard{margin:6px 0}
+/* analyza zapasu: zalozky a sbalitelne bloky */
+.atab-bar{margin:8px 0}.atab-bar .ghostc{background:transparent}
+.atab{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:6px 10px;align-items:start;margin-top:6px}
+.atabs.js .atab{display:none}.atabs.js .atab.on{display:grid}.atab>h4,.atab>textarea,.atab>p{grid-column:1/-1}
+.abox{border:1px solid var(--line);border-radius:10px;background:#f9fbfe;padding:0 12px}.abox>summary{cursor:pointer;padding:9px 0;font-weight:650;font-size:14px}
+.abox[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px}.abox ul{margin:0 0 8px;padding-left:18px}.abox p{margin:0 0 8px}
+.czbox>summary{padding:2px 0}
 @media(max-width:768px){
 .mtable{display:none}.mcards{display:block}.mfilt{display:flex}
 main table.mkt,main table.mkt tbody{display:table;width:100%;table-layout:fixed}main table.mkt tr{display:table-row}
@@ -399,14 +415,16 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 
 {% macro mbadge(r) %}{% if r.cz_ok %}<span class="badge tipb">VSADIT</span>{% elif r.cz_suspect %}<span class="badge warn" title="čekaný zisk nad 15 % – zkontroluj, že kurz patří k tomuto trhu">ověř kurz</span>{% elif r.status == 'tip' %}<span class="badge tipb">TIP</span>{% elif r.status == 'value' %}<span class="badge">VÝHODNÉ</span>{% elif r.cz %}<span class="badge bad">nízký kurz</span>{% endif %}{% endmacro %}
 
+{% macro abox(title, lines, open=False) %}<details class="abox" {{ 'open' if open }}><summary>{{ title }}</summary><ul>{% for l in lines %}<li>{{ l }}</li>{% endfor %}</ul></details>{% endmacro %}
+
 {% macro mfilter(cats) %}<div class="mfilt" role="group" aria-label="Filtr trhů">{% for k, nm in market_cats %}{% set n = cats|length if k == 'all' else cats|select('equalto', k)|list|length %}<button type="button" class="chip{{ ' on' if k == 'all' }}" data-cat="{{ k }}" aria-pressed="{{ 'true' if k == 'all' else 'false' }}" {{ 'disabled' if not n }}>{{ nm }} <small>{{ n }}</small></button>{% endfor %}</div>{% endmacro %}
 
 {% macro mcard(r, v, rec=False) %}{% set priced = r.status != 'model' %}<details class="mcard{{ ' rec' if rec }}" data-cat="{{ r.market|mcat }}">
 <summary>{% if rec %}<span class="eyebrow">Doporučený trh</span>{% endif %}<div class="mc-head"><b>{{ r.label }}</b>{{ mbadge(r) }}</div>
 <div class="mc-grid"><div><span>Šance</span><b>{{ '%.0f'|format(r.p_final * 100) }} %</b></div>
-<div><span>Sázet od</span>{% if not priced %}<b>{{ '%.2f'|format(r.min_odds) }}</b>{% else %}<b class="muted">–</b><small>kurz je v nabídce</small>{% endif %}</div>
-<div><span>Kurz</span>{% if r.cz %}<b>{{ '%.2f'|format(r.cz[0]) }}</b><small>{{ r.cz[1] }}</small>{% elif priced %}<b>{{ '%.2f'|format(r.best_odds) }}</b><small>{{ r.best_book }}</small>{% else %}<b class="muted">–</b>{% endif %}</div>
-<div><span>Stav kurzu</span>{% if r.cz %}<b class="pos">česká kanc.</b>{% elif priced %}<b class="pos">v nabídce</b><small>zahraničí</small>{% else %}<b class="warnt">zatím není</b><small>jen cílový kurz</small>{% endif %}</div></div>
+<div class="{{ 'na' if priced }}"><span>Sázet od</span>{% if not priced %}<b>{{ '%.2f'|format(r.min_odds) }}</b>{% else %}<b class="muted">–</b><small>kurz je v nabídce</small>{% endif %}</div>
+<div class="{{ 'na' if not r.cz and not priced }}"><span>Kurz</span>{% if r.cz %}<b>{{ '%.2f'|format(r.cz[0]) }}</b><small>{{ r.cz[1] }}</small>{% elif priced %}<b>{{ '%.2f'|format(r.best_odds) }}</b><small>{{ r.best_book }}</small>{% else %}<b class="muted">–</b>{% endif %}</div>
+<div class="mc-st"><span>Stav kurzu</span>{% if r.cz %}<b class="pos">česká kanc.</b>{% elif priced %}<b class="pos">v nabídce</b><small>zahraničí</small>{% else %}<b class="warnt">zatím není</b><small>jen cílový kurz</small>{% endif %}</div></div>
 <span class="mc-more">Detail</span></summary>
 <div class="mc-det"><div class="mc-sub">Modely</div><div class="mc-models">
 <span><b>Model bota</b> {{ '%.1f'|format(r.p_model * 100) }} %</span>{% if r.p_second is not none %}<span><b>2. model</b> {{ '%.1f'|format(r.p_second * 100) }} %</span>{% endif %}
@@ -623,24 +641,33 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
   {% if v.more_rows %}<details class="fold mc-more-list"><summary>Další trhy podle modelu ({{ v.more_rows|length }})</summary>{% for r in v.more_rows if r is not sameas recr %}{{ mcard(r, v) }}{% endfor %}</details>{% endif %}</div>
   <div class="mempty muted" hidden>V této kategorii nejsou žádné trhy.</div>
 
-  </div><div class="czbox"><b>Kurzy z české kanceláře</b>
+  </div><details class="czbox fold"><summary>Zadat kurzy z české kanceláře{% if v.cz_count %} ({{ v.cz_count }} uloženo){% endif %}</summary>
   <form method="post" action="{{ url_for('czech_odds_match') }}" class="czf" data-prefill='{{ v.cz_books|tojson }}'>
   <input type="hidden" name="match" value="{{ v.name }}"><input type="hidden" name="league" value="{{ v.league }}">
   <div class="row" style="margin-top:4px"><label style="flex:0 1 200px">Kancelář<select name="book">{% for b in czech_books %}<option value="{{ b }}">{{ b }}</option>{% endfor %}</select></label>
   <span class="muted" style="flex:1 1 160px">Vyplň jen trhy, které chceš (trh vždy celý). Přepočet nestojí kredity.</span></div>
   <div class="czgrid">{% for m, sels, names in (nhl_form_markets if v.league == 'NHL' else form_markets) %}<fieldset><legend>{{ market_names[m] }}</legend>
     {% for s in sels %}<label>{{ names[loop.index0] }}<input name="{{ m }}:{{ s }}" inputmode="decimal" autocomplete="off"></label>{% endfor %}</fieldset>{% endfor %}</div>
-  <div class="row"><button class="ok">Uložit kurzy a přepočítat</button></div></form></div></div>
+  <div class="row"><button class="ok">Uložit kurzy a přepočítat</button></div></form></details></div>
 
+  {% set tm = (v.name.split(' - ') + ['', ''])[:2] %}{% set hp, ap = tm[0] ~ ': ', tm[1] ~ ': ' %}
+  {% set sh = (v.sections|selectattr('title', 'startingwith', hp)|list) if tm[0] else [] %}{% set sa = (v.sections|selectattr('title', 'startingwith', ap)|list) if tm[1] else [] %}
+  {% set sm = v.sections|reject('in', sh + sa)|list %}
   <details class="fold det"><summary>Podrobná analýza a podklady</summary>
-    <div class="boxes">{% for sec in v.sections %}<div class="box"><h4>{{ sec.title }}</h4><ul>{% for l in sec.lines %}<li>{{ l }}</li>{% endfor %}</ul></div>{% endfor %}
-    {% if not v.sections %}<div class="box"><p class="muted">Model nemá pro tento zápas data (Nastavení → Aktualizovat data).</p></div>{% endif %}
-    <div class="box"><h4>Absence a zranění</h4>
+  <div class="atabs" data-atabs><div class="atab-bar mfilt" hidden>
+    <button type="button" class="chip on" data-atab="m">Zápas</button>{% if sh %}<button type="button" class="chip" data-atab="h">{{ tm[0] }}</button>{% endif %}{% if sa %}<button type="button" class="chip" data-atab="a">{{ tm[1] }}</button>{% endif %}
+    <button type="button" class="chip" data-atab="n">Absence a zprávy</button><button type="button" class="chip" data-atab="t">Text</button>
+    <button type="button" class="chip ghostc" data-aall>Rozbalit vše</button></div>
+  <div class="atab" data-atab="m">{% for sec in sm %}{{ abox(sec.title, sec.lines, loop.first) }}{% endfor %}
+    {% if not v.sections %}<p class="muted">Model nemá pro tento zápas data (Nastavení → Aktualizovat data).</p>{% endif %}</div>
+  {% if sh %}<div class="atab" data-atab="h">{% for sec in sh %}{{ abox(sec.title[hp|length:], sec.lines) }}{% endfor %}</div>{% endif %}
+  {% if sa %}<div class="atab" data-atab="a">{% for sec in sa %}{{ abox(sec.title[ap|length:], sec.lines) }}{% endfor %}</div>{% endif %}
+  <div class="atab" data-atab="n"><details class="abox" open><summary>Absence a zranění</summary>
     {% if v.absences %}<ul>{% for l in v.absences %}<li>{{ l }}</li>{% endfor %}</ul>
-    {% else %}<p class="muted">{{ 'Žádné nahlášené absence u těchto týmů.' if v.absence_checked else 'Zdroj absencí nedostupný (u fotbalu zadej API-Football klíč v Nastavení).' }} Sestavy se zveřejňují až těsně před zápasem – model je zatím nezapočítává.</p>{% endif %}</div>
-    {% if v.weather %}<div class="box"><h4>Počasí při výkopu</h4><p>{{ v.weather }}</p></div>{% endif %}
-    {% if v.news %}<div class="box"><h4>Poslední zprávy (titulky)</h4><ul>{% for l in v.news %}<li>{{ l }}</li>{% endfor %}</ul></div>{% endif %}</div>
-    <h4>Text analýzy ke zkopírování</h4><textarea readonly rows="9" onclick="this.select()">{{ v.post }}</textarea>
+    {% else %}<p class="muted">{{ 'Žádné nahlášené absence u těchto týmů.' if v.absence_checked else 'Zdroj absencí nedostupný (u fotbalu zadej API-Football klíč v Nastavení).' }} Sestavy se zveřejňují až těsně před zápasem – model je zatím nezapočítává.</p>{% endif %}</details>
+    {% if v.weather %}<details class="abox"><summary>Počasí při výkopu</summary><p>{{ v.weather }}</p></details>{% endif %}
+    {% if v.news %}<details class="abox"><summary>Poslední zprávy (titulky)</summary><ul>{% for l in v.news %}<li>{{ l }}</li>{% endfor %}</ul></details>{% endif %}</div>
+  <div class="atab" data-atab="t"><h4>Text analýzy ke zkopírování</h4><textarea readonly rows="9" onclick="this.select()">{{ v.post }}</textarea></div></div>
   </details></div>
 </details>
 {% else %}<section class="empty-list-card">
@@ -1427,6 +1454,16 @@ Když se jednička zraní nebo přijde o místo, nastav tu, kdo teď chytá – 
    box.querySelectorAll('.mcard[data-cat],tr[data-cat]').forEach(function(c){var ok=k=='all'||c.dataset.cat==k;c.hidden=!ok;if(ok&&c.matches('.mcard'))shown++});
    box.querySelectorAll('.mc-more-list').forEach(function(d){var any=d.querySelector('.mcard:not([hidden])');d.hidden=!any;if(k!='all'&&any)d.open=true});
    var em=box.querySelector('.mempty');if(em)em.hidden=shown>0;});});
+ // analyza zapasu: zalozky (bez JS je videt vse pod sebou)
+ document.querySelectorAll('[data-atabs]').forEach(function(box){
+  var bar=box.querySelector('.atab-bar');box.classList.add('js');bar.hidden=false;
+  function show(k){bar.querySelectorAll('[data-atab]').forEach(function(b){b.classList.toggle('on',b.dataset.atab==k)});
+   box.querySelectorAll('.atab').forEach(function(t){t.classList.toggle('on',t.dataset.atab==k)});}
+  bar.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+   if(b.hasAttribute('data-aall')){var t=box.querySelector('.atab.on'),ds=t?t.querySelectorAll('details.abox'):[],op=[].some.call(ds,function(d){return !d.open});
+    ds.forEach(function(d){d.open=op});b.textContent=op?'Sbalit vše':'Rozbalit vše';return;}
+   show(b.dataset.atab);var all=bar.querySelector('[data-aall]');if(all)all.textContent='Rozbalit vše';});
+  show('m');});
  // brankari NHL: nabidka podle vybraneho tymu
  document.querySelectorAll('select[data-roster]').forEach(function(sel){
   var r=JSON.parse(sel.dataset.roster),team=sel.form.elements.team;
@@ -1698,6 +1735,7 @@ def create_app(database_url: str | None = None) -> Flask:
     factory = make_session_factory(database_url)
     app.add_template_filter(_bet, "bet")
     app.add_template_filter(market_cat, "mcat")
+    app.jinja_env.tests["startingwith"] = lambda value, prefix: str(value).startswith(prefix)
     app.jinja_env.globals["market_cats"] = MARKET_CATS
     app.jinja_env.globals["calib_svg"] = _calib_svg
     app.jinja_env.globals["series_svg"] = _series_svg

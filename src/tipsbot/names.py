@@ -95,6 +95,10 @@ def match_team(name: str, known: Iterable[str]) -> str | None:
     by_norm = {normalize(k): k for k in known}
     if norm in by_norm:
         return by_norm[norm]
+    # opacny smer: nazev z football-data ('Paris SG') proti nazvum z API ('Paris Saint Germain')
+    canon = {normalize(_ALIASES.get(n, n)): k for n, k in by_norm.items()}
+    if norm in canon:
+        return canon[norm]
     contained = [k for n, k in by_norm.items() if n and (n in norm.split() or norm.startswith(n + " ") or n.startswith(norm + " "))]
     if len(contained) == 1:
         return contained[0]

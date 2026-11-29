@@ -117,6 +117,17 @@ def test_team_name_matching():
     assert nhl_abbr("Boston Bruins") == "BOS" and nhl_abbr("Nikdo") is None
 
 
+def test_team_name_matching_reverse_alias():
+    """Tiket zapsany nazvem z football-data ('Paris SG') se musi sparovat i s nazvem z API-Football (29.11.2026:
+    noha PSG - Lorient testovaciho tiketu zustala otevrena, i kdyz zapas skoncil 2:0)."""
+    api = ["Paris Saint Germain", "Lorient", "Manchester United", "Atletico Madrid", "Inter"]
+    assert match_team("Paris SG", api) == "Paris Saint Germain"
+    assert match_team("Man United", api) == "Manchester United"
+    assert match_team("Ath Madrid", api) == "Atletico Madrid"
+    assert match_team("Lorient", api) == "Lorient"
+    assert match_team("Man City", api) is None
+
+
 def _nhl_rows():
     rows = []
     teams = {"BOS": (3.4, 2.6), "TOR": (3.0, 3.0), "L.A": (2.6, 3.2)}

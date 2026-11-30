@@ -39,6 +39,23 @@ MAIN_TABS = 4
 # detailni analyzy vlozene do zalozky Mesicni report (soubor v src/tipsbot/reports, nazev)
 REPORTS = (("2026-11-analyza.html", "Detailní analýza – listopad 2026"),)
 P2_FORM_KEY = "profil2_form"  # posledni vyplneny formular rucniho rozboru (aby po prepoctu zustal vyplneny)
+_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true">{}</svg>'
+# carove ikony navigace (minimalisticky design 30.11.2026); emoji v TABS zustava jako zaloha
+ICONS = {k: _SVG.format(v) for k, v in {
+    "prehled": '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/>'
+               '<rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+    "tikety": '<path d="M4 6.5h16V10a2 2 0 0 0 0 4v3.5H4V14a2 2 0 0 0 0-4z"/><path d="M14 7v2M14 11v2M14 15v2"/>',
+    "sledovani": '<path d="M3.5 17l5.5-5.5 4 4 7.5-7.5"/><path d="M15 8h5.5v5.5"/>',
+    "overeni": '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/>',
+    "profil2": '<path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M12.5 7.5l4 4"/>',
+    "profil4": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/>',
+    "mesic": '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>',
+    "kalkulacka": '<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h1M14.5 12h1M8.5 16h1M14.5 16h1"/>',
+    "export": '<path d="M12 3.5v11M7.5 8L12 3.5 16.5 8"/><path d="M4.5 14.5v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.5"/>',
+    "nastaveni": '<path d="M4 6.5h9M17 6.5h3M4 12h3M11 12h9M4 17.5h11M19 17.5h1"/><circle cx="15" cy="6.5" r="2"/>'
+                 '<circle cx="9" cy="12" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    "more": '<path d="M4 7h16M4 12h16M4 17h16"/>',
+}.items()}
 TAB_ALIASES = {"sazka": "tikety", "historie": "tikety"}  # stare odkazy (historie je soucasti tiketu)
 
 PAGE = """<!doctype html>
@@ -444,6 +461,131 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 .mr-seg{height:10px;margin:2px 0 8px}.mr-seg i.warn{background:#f1b54a}
 .mr-audit{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;background:#e4f7ef;color:#09865d}.mr-audit.bad{background:#fff0f1;color:#d44b59}
 @media(max-width:900px){.mr-gauges{grid-template-columns:repeat(3,minmax(0,1fr))}.mr-kv{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #edf2f8;padding-top:10px}.mr-two,.mr-grid{grid-template-columns:1fr}.mr-db{width:60px}}
+
+/* ===================== MINIMAL DESIGN SYSTEM (30.11.2026) =====================
+   Jeden vizualni jazyk pro cely panel: svetle pozadi, bile karty s jemnou linkou, velka cisla,
+   male popisky velkymi pismeny, bez gradientu a tezkych stinu. Posledni vrstva – prepisuje predchozi. */
+:root{--bg:#f5f7fa;--card:#fff;--line:#e4e9f0;--line2:#eef2f6;--text:#0f1c2e;--muted:#6b7a8f;--muted2:#94a1b2;
+--acc:#1f6feb;--accbg:#edf4ff;--ok:#0a8f5f;--okbg:#e8f7f0;--bad:#d1435b;--badbg:#fdf0f2;--warn:#a96a06;--warnbg:#fff6e5;
+--shadow:0 1px 2px rgba(15,28,46,.04);--r:16px}
+html,body{background:var(--bg)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text);font-size:14px;letter-spacing:-.005em;-webkit-font-smoothing:antialiased}
+b,strong,td.num,.num{font-variant-numeric:tabular-nums}
+
+/* --- postranni panel --- */
+.sidebar{background:#fff;color:var(--text);border-right:1px solid var(--line);box-shadow:none;padding:20px 12px 16px}
+.brand{padding:2px 8px 22px;gap:10px}.brandmark{width:36px;height:36px;border-radius:10px;background:var(--text);box-shadow:none;font-size:0}
+.brandmark::before{content:"";width:16px;height:16px;border-radius:4px;border:2.5px solid #fff;border-right-color:transparent;transform:rotate(45deg);display:block}
+.brandname{font-size:16px;font-weight:800;letter-spacing:-.3px;color:var(--text)}.brandname small{color:var(--muted2);font-size:9.5px;letter-spacing:.12em;font-weight:600}
+.side-label{color:var(--muted2);font-size:10px;letter-spacing:.12em;padding:6px 12px 8px}
+.side-nav{gap:2px}.side-nav a{color:#4a5a70;font-weight:600;font-size:13.5px;padding:9px 12px;border-radius:10px}
+.side-nav a:hover{background:var(--line2);color:var(--text)}
+.side-nav a.on{background:var(--accbg);color:var(--acc);box-shadow:none}
+.side-nav .navico{width:20px;display:grid;place-items:center}.navico svg,.bottomnav i svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side-nav a .cnt,.topnav a .cnt{background:var(--bad);color:#fff;font-size:11px;border-radius:99px;padding:0 6px}
+.system-card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px}.system-card b{color:var(--text);font-size:12px}.system-card small{color:var(--muted);font-size:11px}
+.live-dot{background:#16b07f;box-shadow:0 0 0 3px #16b07f22}
+
+/* --- horni lista --- */
+.topbar{background:rgba(255,255,255,.88);backdrop-filter:saturate(1.4) blur(14px);color:var(--text);border-bottom:1px solid var(--line);box-shadow:none;height:64px}
+.topbar .top h1{color:var(--text);font-size:18px;font-weight:750;letter-spacing:-.3px}
+.top-status{color:var(--muted)}.top-status strong{color:var(--text);font-size:12.5px}.top-status span span{font-size:11.5px}
+.status-orb{width:28px;height:28px;background:var(--okbg)!important;color:var(--ok)!important;border:0!important;box-shadow:none!important;font-size:13px}
+.topbar .chips{color:var(--muted);gap:8px}.topbar .chips>span{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:5px 11px}.topbar .chips b{color:var(--text)}
+.topbar .chips b.pos{color:var(--ok)}.topbar .chips b.neg{color:var(--bad)}
+
+/* --- obsah --- */
+main{padding:26px 0 56px}
+.page-head{margin:0 0 20px;padding:0;background:none;border:0;box-shadow:none}
+.page-head .eyebrow,.eyebrow{color:var(--muted2);font-size:10.5px;letter-spacing:.12em;font-weight:700;text-transform:uppercase}
+.page-head h2{font-size:26px;font-weight:800;letter-spacing:-.7px;margin:4px 0 6px;color:var(--text)}
+.page-head p{color:var(--muted);font-size:13.5px;max-width:820px}
+h2{font-size:15px;font-weight:750;letter-spacing:-.2px;color:var(--text);margin:28px 0 12px}
+.card,.stat,.prof,.tk,.match,.tipbox,.verdict,.box,.czbox,.p4oppc,.p4mcard,.cmpc{border:1px solid var(--line);border-radius:var(--r);background:#fff;box-shadow:var(--shadow)}
+.card{padding:18px 20px;margin-bottom:14px}
+.card>b:first-child,.card>.tk-l:first-child{display:block;margin-bottom:6px}
+.muted{color:var(--muted)}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+
+/* KPI dlazdice (Prehled, Profil 4 ...) ve stylu tiketu */
+.stats{gap:0;border:1px solid var(--line);border-radius:var(--r);background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.stats>.stat{border:0;border-radius:0;box-shadow:none;min-height:0;padding:16px 18px;border-left:1px solid var(--line2)}
+.stats>.stat:first-child{border-left:0}.stat:after{display:none!important}
+.stat span{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2)}
+.stat b{font-size:24px;font-weight:800;letter-spacing:-.6px;color:var(--text);display:block;margin-top:4px}.stat small{font-size:12px;color:var(--muted);margin-top:4px}
+.stat b.pos{color:var(--ok)}.stat b.neg{color:var(--bad)}
+.tiles{gap:8px}.tile{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:10px 12px}
+.tile span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted2)}.tile b{font-size:18px;font-weight:800}
+.tile.good{background:var(--okbg);border-color:transparent}.tile.bad{background:var(--badbg);border-color:transparent}
+
+/* tabulky */
+table{font-size:13px}th{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted2);background:none}
+td,th{border-color:var(--line2);padding:10px 10px}tr:hover>td{background:#fafbfd}
+.tablewrap{border-radius:12px}.card.tablewrap{padding:6px 12px}
+tr.best td{background:var(--accbg)}
+tr.r-won td:first-child,tr.r-half_won td:first-child{box-shadow:inset 3px 0 0 #16b07f}tr.r-lost td:first-child,tr.r-half_lost td:first-child{box-shadow:inset 3px 0 0 #ec6b78}
+
+/* tlacitka a formulare */
+button{background:var(--text);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-weight:650;font-size:13.5px;box-shadow:none;transition:background .15s,transform .1s}
+button:hover{background:#24364f;transform:none;box-shadow:none}button:active{transform:translateY(1px)}
+button.ghost{background:#fff;color:var(--text);border:1px solid var(--line);box-shadow:none}button.ghost:hover{background:var(--bg)}
+button.ok{background:var(--ok)}button.ok:hover{background:#087a51}button.bad{background:var(--bad)}button.sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--text);font-size:14px}
+input:focus,select:focus,textarea:focus{outline:3px solid #1f6feb1f;border-color:var(--acc)}
+label{font-size:11.5px;font-weight:650;color:var(--muted);letter-spacing:.01em}
+fieldset{border:1px solid var(--line);border-radius:12px}
+.secondary-link{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--text);text-decoration:none;font-size:12.5px;font-weight:600}
+.secondary-link:hover{background:var(--bg)}
+a{color:var(--acc)}
+
+/* odznaky, zpravy, rozbalovani */
+.badge{border-radius:99px;padding:3px 9px;font-size:11px;font-weight:700;letter-spacing:.01em;background:var(--accbg);color:var(--acc)}
+.badge.tipb{background:var(--okbg);color:var(--ok)}.badge.warn{background:var(--warnbg);color:var(--warn)}.badge.bad{background:var(--badbg);color:var(--bad)}
+.msg{border-radius:12px;background:var(--okbg);color:var(--ok);box-shadow:none;border:1px solid #cdeedd;font-weight:600}.msg.err{background:var(--badbg);color:var(--bad);border-color:#f6d3d9}
+.note{background:var(--warnbg);border:1px solid #f3e2bd;color:#7a4e05}.note a{color:#7a4e05}
+details.fold>summary{color:var(--acc);font-weight:650;font-size:13px;cursor:pointer;list-style:none}details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"";display:inline-block;width:6px;height:6px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;transform:rotate(-45deg);margin:0 8px 2px 2px;transition:transform .15s}
+details.fold[open]>summary::before{content:"";transform:rotate(45deg)}
+.res{border-radius:99px;padding:2px 8px;font-size:11.5px;font-weight:700}.res.won{background:var(--okbg);color:var(--ok)}.res.lost{background:var(--badbg);color:var(--bad)}
+
+/* zapasy a profily */
+.match{overflow:hidden}.ms{padding:13px 16px}.ms:hover{background:#fafbfd}.mbody{padding:6px 16px 16px;border-top:1px solid var(--line2)}
+.grp>summary.grp-h::before{color:var(--muted2)}.dgrp>summary b{font-size:11.5px;letter-spacing:.1em;color:var(--muted)}.lgrp>summary b{color:var(--text);font-size:13.5px}
+.dgrp>summary.grp-h{border-bottom:1px solid var(--line)}
+.prof{border-left:1px solid var(--line);padding:14px 16px}.prof:hover{border-color:#cfd9e6}
+.prof.on{background:#fff;border-color:var(--acc);box-shadow:0 0 0 3px #1f6feb14}
+.prof b{font-size:14px}.prof small{color:var(--muted);font-size:12px;line-height:1.45}
+.pst{display:block;margin-top:8px;padding-top:8px;border-top:1px solid var(--line2);font-size:12px;color:var(--muted)}
+.subbar a,.subbar button{border-radius:99px}
+.tk-pill,.subbar>*{font-size:12px}
+.tipbox,.verdict{padding:16px 18px}
+.big{font-weight:800;letter-spacing:-.6px}
+
+/* spodni lista (mobil) */
+@media(max-width:720px){
+ body{background:var(--bg)}.topbar{height:58px}.page-head h2{font-size:22px}
+ .bottomnav{background:rgba(255,255,255,.94)!important;border:1px solid var(--line)!important;box-shadow:0 6px 24px rgba(15,28,46,.10)!important;border-radius:18px!important}
+ .bottomnav>a,.bottomnav summary{color:var(--muted)!important;font-size:10.5px;font-weight:600;border-radius:12px}
+ .bottomnav .on{background:var(--accbg)!important;color:var(--acc)!important}
+ .bottomnav .sheet{background:#fff!important;border:1px solid var(--line)!important;border-radius:16px;box-shadow:0 10px 30px rgba(15,28,46,.14)}
+ .bottomnav .sheet a{color:var(--text)!important;border-radius:10px}.bottomnav .sheet a.on{background:var(--accbg)!important;color:var(--acc)!important}
+ .stats{border-radius:14px}.stats>.stat{padding:13px 14px;border-left:0;border-top:1px solid var(--line2)}.stats>.stat:nth-child(2n){border-left:1px solid var(--line2)}
+ .stats>.stat:nth-child(-n+2){border-top:0}.stat b{font-size:20px}
+ .card{padding:14px 15px;border-radius:14px}
+}
+
+/* Prehled a dalsi vlastni bloky v jednotnem stylu */
+.hq-stats{gap:0;padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--line2)}.hq-stats>div{padding:2px 16px}.hq-stats>div:first-child{padding-left:0}.hq-stats>div+div{border-left:1px solid var(--line2)}
+.hq-stats span{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);margin-bottom:4px}.hq-stats b{font-size:26px;font-weight:800;letter-spacing:-.7px}.hq-stats small{color:var(--muted);font-size:12px}
+.no-value-panel{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}.no-value-panel h2{color:var(--text)}.no-value-panel p{color:var(--muted)}.no-value-panel>a{color:var(--acc)}
+.p4stats .stat,.p4metrics>*{border-radius:14px}
+@media(max-width:720px){.hq-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.hq-stats>div{padding:2px 10px}.hq-stats>div:nth-child(odd){padding-left:0;border-left:0}.hq-stats b{font-size:21px}}
+.stats.p4stats{grid-template-columns:repeat(3,minmax(0,1fr))}.p4stats>.stat:nth-child(3n+1){border-left:0}.p4stats>.stat:nth-child(n+4){border-top:1px solid var(--line2)}
+a.prof.on,.profbar .prof.on{background:#fff!important;border-color:var(--acc)!important}
+@media(max-width:720px){.stats.p4stats{grid-template-columns:repeat(2,minmax(0,1fr))}.p4stats>.stat{border-left:0!important;border-top:1px solid var(--line2)!important}.p4stats>.stat:nth-child(2n){border-left:1px solid var(--line2)!important}.p4stats>.stat:nth-child(-n+2){border-top:0!important}}
+.bottomnav .sheet a{display:flex!important;align-items:center;gap:10px}.bottomnav .sheet .navico{display:grid;place-items:center;width:20px}.bottomnav .sheet .navico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.match{border-left-width:3px}
 </style></head><body>
 
 {% macro mrow(r, v) %}<tr class="{{ 'best' if r is sameas v.rows[v.recommended] or (v.target is not none and r is sameas v.rows[v.target]) }}">
@@ -523,7 +665,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
   <div class="brand"><div class="brandmark">🤖</div><div class="brandname">TIPS BOT<small>SMART BETTING ANALYTICS</small></div></div>
   <div class="side-label">Pracovní prostor</div>
   {% macro cnt(key) %}{% set n = (pending|selectattr('tikety')|list|length) if key == 'tikety' else (pending|selectattr('vybery')|list|length) if key == 'sledovani' else 0 %}{% if n %}<span class="cnt" title="zápasy čekající na výsledek">{{ n }}</span>{% endif %}{% endmacro %}
-  <nav class="side-nav">{% for key, label, icon, short in tabs %}<a href="{{ url_for('index', tab=key) }}" class="{{ 'on' if tab == key }}"><span class="navico">{{ icon }}</span><span>{{ label }}</span>{{ cnt(key) }}</a>{% endfor %}</nav>
+  <nav class="side-nav">{% for key, label, icon, short in tabs %}<a href="{{ url_for('index', tab=key) }}" class="{{ 'on' if tab == key }}"><span class="navico">{{ icons.get(key, icon)|safe }}</span><span>{{ label }}</span>{{ cnt(key) }}</a>{% endfor %}</nav>
   <div class="side-bottom"><div class="system-card"><b><span class="live-dot"></span>Systém aktivní</b><small>{% if auto_running %}Automat právě pracuje{% elif auto_req %}Automat čeká na spuštění{% elif auto_st %}Poslední běh {{ auto_st.local }}{% else %}Připraven k analýze{% endif %}</small></div><div class="system-card"><b>Bankroll · {{ '%.0f'|format(s.bankroll) }} {{ cur }}</b><small class="{{ 'pos' if s.profit_loss >= 0 else 'neg' }}">Výsledek {{ '%+.0f'|format(s.profit_loss) }} {{ cur }}</small></div></div>
 </aside>
 <div class="app-main">
@@ -531,7 +673,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 {% if s.test_mode %}<span class="badge warn">TESTOVACÍ REŽIM</span>{% endif %}{% if s.paused %}<span class="badge bad">STOP-LOSS</span>{% endif %}
 <div class="top-meta"><div class="top-status"><span class="status-orb">✓</span><span><strong>{% if auto_running %}Automat běží…{% elif auto_req %}Automat se spustí{% else %}Systém připraven{% endif %}</strong><span>{% if auto_running %}Hledám další příležitosti{% elif auto_st %}Poslední kontrola {{ auto_st.local }}{% else %}Čekám na analýzu{% endif %}</span></span></div></div>
 <div class="chips"><span>Bankroll <b>{{ '%.0f'|format(s.bankroll) }} {{ cur }}</b></span><span>Zisk <b class="{{ 'pos' if s.profit_loss >= 0 else 'neg' }}">{{ '%+.0f'|format(s.profit_loss) }} {{ cur }}</b></span></div></div></div></header>
-<nav class="bottomnav">{% for key, label, icon, short in tabs[:main_tabs] %}<a href="{{ url_for('index', tab=key) }}" class="{{ 'on' if tab == key }}"><i>{{ icon }}</i><span>{{ short }}</span>{{ cnt(key) }}</a>{% endfor %}<details class="more"><summary class="{{ 'on' if tab in tabs[main_tabs:]|map('first')|list }}"><i>☰</i><span>Více</span></summary><div class="sheet">{% for key, label, icon, short in tabs[main_tabs:] %}<a href="{{ url_for('index', tab=key) }}" class="{{ 'on' if tab == key }}">{{ icon }} {{ label }}</a>{% endfor %}</div></details></nav>
+<nav class="bottomnav">{% for key, label, icon, short in tabs[:main_tabs] %}<a href="{{ url_for('index', tab=key) }}" class="{{ 'on' if tab == key }}"><i>{{ icons.get(key, icon)|safe }}</i><span>{{ short }}</span>{{ cnt(key) }}</a>{% endfor %}<details class="more"><summary class="{{ 'on' if tab in tabs[main_tabs:]|map('first')|list }}"><i>{{ icons.more|safe }}</i><span>Více</span></summary><div class="sheet">{% for key, label, icon, short in tabs[main_tabs:] %}<a href="{{ url_for('index', tab=key) }}" class="{{ 'on' if tab == key }}"><span class="navico">{{ icons.get(key, icon)|safe }}</span> {{ label }}</a>{% endfor %}</div></details></nav>
 <main><div class="wrap">
 <datalist id="matchlist">{% for n in match_names %}<option value="{{ n }}">{% endfor %}</datalist>
 <datalist id="stakes">{% for x in (50, 100, 200, 300, 500, 1000) %}<option value="{{ x }}">{% endfor %}</datalist>
@@ -1976,6 +2118,7 @@ def create_app(database_url: str | None = None) -> Flask:
     app.add_template_filter(kickoffs.day_time, "ko")
     app.jinja_env.globals["kt"] = _kt
     app.jinja_env.globals["cz"] = _cz
+    app.jinja_env.globals["icons"] = ICONS
     app.jinja_env.globals["pct"] = _pct
     app.jinja_env.globals["pkt"] = lambda p: _kt(p.kickoff if p.source != "rucne" else None, p.day)
     app.jinja_env.globals["curve_svg"] = ticketstats.curve_svg

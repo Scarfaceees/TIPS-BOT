@@ -90,6 +90,8 @@ class Ticket(Base):
     settled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # testovaci tiket: jen evidence a vyhodnoceni, nikdy bankroll, expozice ani statistiky vsazenych tiketu
     test: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # cas vykopu (UTC); u AKU nejdrivejsi noha. Doplnuje kickoffs.fill z dat bota, None = zatim nezjisteno
+    kickoff: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class TicketLeg(Base):
@@ -107,6 +109,7 @@ class TicketLeg(Base):
     odds: Mapped[float] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String, default=TICKET_OPEN, index=True)
     score: Mapped[str] = mapped_column(String, default="")
+    kickoff: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # UTC, viz kickoffs.fill
 
 
 class BankrollEntry(Base):
@@ -253,7 +256,8 @@ def make_session_factory(database_url: str | None = None) -> sessionmaker[Sessio
 
 
 # sloupce pridane do existujicich tabulek (create_all je do starsi databaze neprida): (tabulka, sloupec, definice)
-NEW_COLUMNS = (("tickets", "test", "BOOLEAN NOT NULL DEFAULT 0"),)
+NEW_COLUMNS = (("tickets", "test", "BOOLEAN NOT NULL DEFAULT 0"), ("tickets", "kickoff", "DATETIME"),
+               ("ticket_legs", "kickoff", "DATETIME"))
 
 
 def _add_columns(engine) -> None:

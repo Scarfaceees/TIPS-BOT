@@ -264,6 +264,17 @@ def weekly_verify(factory, now: datetime) -> list[str]:
         return [f"ověření modelu: chyba ({e})"]
 
 
+def monthly_report(factory, now: datetime | None = None) -> list[str]:
+    """Ulozi mesicni report, kdyz je cas (monthly.due_month); chyba nesmi zastavit automat."""
+    try:
+        from . import monthly
+
+        return monthly.run(factory, now=now)
+    except Exception as e:  # noqa: BLE001
+        log.exception("automat: mesicni report selhal")
+        return [f"měsíční report: chyba ({type(e).__name__})"]
+
+
 def request_run(ledger: Ledger) -> None:
     ledger._set(REQUEST_KEY, utcnow().isoformat())
 
@@ -310,6 +321,8 @@ def run_forever(factory, settings: Settings = SETTINGS) -> None:
             with factory() as s:
                 if morning_due(Ledger(s), utcnow(), settings):
                     break  # ranni analyza nepocka na konec sestihodinoveho intervalu
+            for n in monthly_report(factory):  # posledni den mesice 23:00 a 1. den 9:00
+                print(n, flush=True)
             if utcnow() - last_settle >= SETTLE_EVERY:  # dohrane zapasy hned, ne az pri dalsim pruchodu
                 last_settle = utcnow()
                 from .oddsapi import redact

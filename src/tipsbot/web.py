@@ -26,16 +26,18 @@ from flask import (Flask, flash, get_flashed_messages, jsonify, redirect, render
 from sqlalchemy import select
 
 from . import analysis, auto, backtest, combo, czechodds, detail, devig, kombi, metrics, pickinfo, paper, profile2, risk, secondopinion
-from . import strategy
+from . import kickoffs, monthly, strategy, ticketstats
 from .config import LEAGUES, SETTINGS
 from .storage import RESULTS, TICKET_OPEN, Ledger, Ticket, TicketLeg, Tip, make_session_factory, utcnow
 
 # (klic, nazev, ikona); prvni ctyri jsou na mobilu ve spodni liste, ostatni pod "Více"
 TABS = (("prehled", "Přehled", "⚽", "Přehled"), ("tikety", "Moje tikety", "🎫", "Tikety"),
         ("sledovani", "Sledování", "📈", "Sledování"), ("overeni", "Ověření modelu", "🔬", "Ověření"),
-        ("profil2", "Ruční rozbor", "✍️", "Rozbor"), ("profil4", "Profil 4 – Expert", "🧠", "Expert"), ("kalkulacka", "Kalkulačka", "🧮", "Kalkulačka"),
+        ("profil2", "Ruční rozbor", "✍️", "Rozbor"), ("profil4", "Profil 4 – Expert", "🧠", "Expert"), ("mesic", "Měsíční report", "📅", "Měsíc"), ("kalkulacka", "Kalkulačka", "🧮", "Kalkulačka"),
         ("export", "Export výsledků", "📤", "Export"), ("nastaveni", "Nastavení", "⚙️", "Nastavení"))
 MAIN_TABS = 4
+# detailni analyzy vlozene do zalozky Mesicni report (soubor v src/tipsbot/reports, nazev)
+REPORTS = (("2026-11-analyza.html", "Detailní analýza – listopad 2026"),)
 P2_FORM_KEY = "profil2_form"  # posledni vyplneny formular rucniho rozboru (aby po prepoctu zustal vyplneny)
 TAB_ALIASES = {"sazka": "tikety", "historie": "tikety"}  # stare odkazy (historie je soucasti tiketu)
 
@@ -408,6 +410,40 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 @media(max-width:640px){.p4three{grid-template-columns:repeat(2,minmax(0,1fr))}.p4oppc summary{grid-template-columns:auto 1fr}.p4oppc summary .badge{grid-column:1/-1;justify-self:start}}
 
 @media(max-width:720px){.p4stats{grid-template-columns:repeat(2,minmax(0,1fr))}.p4metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.p4actions form{flex:1 1 calc(50% - 8px)}.p4actions button{width:100%}.page-head h2{font-size:19px}}
+
+/* Moje tikety a mesicni report – moderni minimalisticke karty */
+.tk{background:#fff;border:1px solid #dce6f2;border-radius:18px;box-shadow:var(--shadow);padding:20px 22px;margin-bottom:18px}
+.tk b,.tk small,.tk td{font-variant-numeric:tabular-nums}.tk-l{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7d8da3;margin-bottom:6px}
+.tk-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px;align-items:center;padding-bottom:16px;border-bottom:1px solid #edf2f8}
+.tk-main b{display:block;font-size:38px;font-weight:800;letter-spacing:-1.2px;line-height:1.05}.tk-sub{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.tk-pill{display:inline-block;padding:4px 10px;border-radius:99px;background:#eef3f9;color:#2a4060;font-weight:700;font-size:12px}.tk-pill.good{background:#e4f7ef;color:#09865d}.tk-pill.bad{background:#fff0f1;color:#d44b59}
+.tk-curve{min-width:0}.tk-curve small{display:block;text-align:right;font-size:11px}.tsvg{width:100%;height:92px;display:block}
+.tk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:4px}.tk-grid2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);border-top:1px solid #edf2f8}
+.tk-c{padding:14px 16px 12px 0;min-width:0}.tk-grid>.tk-c+.tk-c{padding-left:16px;border-left:1px solid #edf2f8}.tk-grid:not(.tk-grid2)>.tk-c:nth-child(3n+1){padding-left:0;border-left:0}
+.tk-grid:not(.tk-grid2)>.tk-c:nth-child(n+4){border-top:1px solid #edf2f8}
+.tk-c>b{display:block;font-size:24px;font-weight:800;letter-spacing:-.5px;color:#132b4a}.tk-c>small{display:block;color:#7d8da3;font-size:12px;margin-top:4px}.tk-sl{font-style:normal;color:#c2cedd;font-weight:400}
+.tk-bar{display:flex;height:6px;border-radius:99px;overflow:hidden;background:#eef3f9;margin-top:8px}.tk-bar i.ok{background:#16b07f}.tk-bar i.ko{background:#ec6b78}
+.tk-scale{position:relative;height:6px;border-radius:99px;background:#eef3f9;margin-top:8px}.tk-scale i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:linear-gradient(90deg,#4f8ff0,#1769dc)}.tk-scale em{position:absolute;top:-4px;width:2px;height:14px;margin-left:-1px;background:#132b4a;border-radius:2px}
+.tk-seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.tk-sg{min-width:84px;padding:8px 12px;border-radius:10px;background:#eef3f9}.tk-sg b{display:block;font-size:20px;font-weight:800}.tk-sg small{font-size:11px;color:#6d7f98}
+.tk-sg.ok{background:#e4f7ef}.tk-sg.ok b{color:#09865d}.tk-sg.warn{background:#fff5df}.tk-sg.warn b{color:#a56a08}.tk-sg.ko{background:#fff0f1}.tk-sg.ko b{color:#d44b59}
+.tk-form{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}.tk-form i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px}.tk-form i.ok{background:#e4f7ef;color:#09865d}.tk-form i.ko{background:#fff0f1;color:#d44b59}
+.tk-note{margin:-4px 0 8px}.kt{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:768px){.tk{padding:16px}.tk-hero{grid-template-columns:1fr}.tk-main b{font-size:32px}.tk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tk-grid2{grid-template-columns:1fr}
+.tk-grid>.tk-c,.tk-grid>.tk-c+.tk-c{padding:12px 10px 10px 0;border-left:0}.tk-grid:not(.tk-grid2)>.tk-c:nth-child(n+3){border-top:1px solid #edf2f8}.tk-grid2>.tk-c+.tk-c{border-top:1px solid #edf2f8}}
+
+/* Mesicni report */
+.mr-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:-4px 0 14px}.mr-bar a.tk-pill{text-decoration:none}.mr-bar a.tk-pill.on{background:#1769dc;color:#fff}
+.mr-gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:12px;padding-top:14px;align-items:start}.mr-gauges>div{text-align:center;min-width:0}.mr-gauges small{display:block;font-size:11px;color:#7d8da3}
+.gsvg{width:100%;max-width:190px;height:auto}.msvg{width:100%;height:auto;display:block;margin-top:6px}
+.mr-kv{text-align:left!important;border-left:1px solid #edf2f8;padding-left:16px}.mr-kv p{display:flex;justify-content:space-between;gap:10px;margin:5px 0;font-size:13px;color:#4d6080}.mr-kv b{color:#132b4a;font-variant-numeric:tabular-nums}
+.mr-hl{display:grid;gap:6px;margin:0 0 18px}.mr-h{padding:10px 14px;border-radius:12px;background:#fff;border:1px solid #dce6f2;border-left:4px solid #1769dc;font-size:13.5px}.mr-h.good{border-left-color:#16b07f}.mr-h.bad{border-left-color:#ec6b78}
+.mr-two>.tk,.mr-grid>.tk{min-width:0}.mr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.mr-two>.tk{margin-bottom:18px}.mr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.mr-grid>.tk{margin-bottom:18px}
+.mr-t{width:100%;font-size:13px}.mr-t th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#7d8da3}.mr-t td{vertical-align:middle;font-variant-numeric:tabular-nums}
+.mr-dbw{white-space:nowrap}.mr-db{display:inline-block;position:relative;width:90px;height:8px;border-radius:99px;background:#eef3f9;margin-right:8px;vertical-align:middle}.mr-db:after{content:"";position:absolute;left:50%;top:-3px;width:1px;height:14px;background:#b8c7d9}
+.mr-db i{position:absolute;top:0;bottom:0;border-radius:99px}.mr-db i.p{background:#16b07f}.mr-db i.n{background:#ec6b78}
+.mr-seg{height:10px;margin:2px 0 8px}.mr-seg i.warn{background:#f1b54a}
+.mr-audit{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:13px;background:#e4f7ef;color:#09865d}.mr-audit.bad{background:#fff0f1;color:#d44b59}
+@media(max-width:900px){.mr-gauges{grid-template-columns:repeat(3,minmax(0,1fr))}.mr-kv{grid-column:1/-1;border-left:0;padding-left:0;border-top:1px solid #edf2f8;padding-top:10px}.mr-two,.mr-grid{grid-template-columns:1fr}.mr-db{width:60px}}
 </style></head><body>
 
 {% macro mrow(r, v) %}<tr class="{{ 'best' if r is sameas v.rows[v.recommended] or (v.target is not none and r is sameas v.rows[v.target]) }}">
@@ -471,12 +507,12 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 
 {% macro page_head(eyebrow, title, desc='') %}<header class="page-head"><span class="eyebrow">{{ eyebrow }}</span><h2>{{ title }}</h2>{% if desc %}<p>{{ desc }}</p>{% endif %}</header>{% endmacro %}
 
-{% macro leglist(legs) %}<div class="muted" style="font-size:.92em">{% for l in legs %}<div>{{ {'won': '✅', 'lost': '❌', 'void': '↩️', 'half_won': '½✅', 'half_lost': '½❌'}.get(l.status, '⏳') }} {{ l.match_day.strftime('%d.%m.') }} {{ l.match_name }}: {{ l.market|bet(l.selection, l.match_name) }} @ {{ '%.2f'|format(l.odds) }}{% if l.score %} · {{ l.score }}{% endif %}</div>{% endfor %}</div>{% endmacro %}
+{% macro leglist(legs) %}<div class="muted" style="font-size:.92em">{% for l in legs %}<div>{{ {'won': '✅', 'lost': '❌', 'void': '↩️', 'half_won': '½✅', 'half_lost': '½❌'}.get(l.status, '⏳') }} <span class="kt">{{ kt(l.kickoff, l.match_day) }}</span> {{ l.match_name }}: {{ l.market|bet(l.selection, l.match_name) }} @ {{ '%.2f'|format(l.odds) }}{% if l.score %} · {{ l.score }}{% endif %}</div>{% endfor %}</div>{% endmacro %}
 {% macro score_form(back, kind) %}{% set rows = pending|selectattr(kind)|list %}
 {% if rows %}<div class="card sec-acc"><b>Zadat výsledek zápasu</b>
 <div class="muted">Vyber skóre po 90 minutách (domácí : hosté). Bot podle něj vyhodnotí všechny otevřené tikety i sledované výběry toho zápasu.</div>
 <form class="scorebox" style="margin-top:10px" method="post" action="{{ url_for('score') }}"><input type="hidden" name="tab" value="{{ back }}">
-<label>Zápas<select name="match">{% for p in rows %}<option value="{{ p.key }}">{{ p.day_label }} · {{ p.name }} ({{ p.what }})</option>{% endfor %}</select></label>
+<label>Zápas<select name="match">{% for p in rows %}<option value="{{ p.key }}">{{ p.day_label }}{{ ' ' ~ p.time if p.time }} · {{ p.name }} ({{ p.what }})</option>{% endfor %}</select></label>
 <label class="sc">Domácí<select name="home">{% for g in range(11) %}<option>{{ g }}</option>{% endfor %}</select></label><span class="colon">:</span>
 <label class="sc">Hosté<select name="away">{% for g in range(11) %}<option>{{ g }}</option>{% endfor %}</select></label>
 <button class="ok">Vyhodnotit</button></form></div>{% endif %}
@@ -708,6 +744,29 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 
 {% elif tab == 'tikety' %}
 {{ page_head('Peníze', 'Moje tikety', 'Skutečně vsazené sázky: otevřené čekají na výsledek, ukončené tvoří tvoje výsledky (zisk, výnos, proti závěrečnému kurzu).') }}
+{% if tst %}{% set t = tst %}<section class="tk">
+<div class="tk-hero"><div class="tk-main"><span class="tk-l">Čistý zisk</span><b class="{{ 'pos' if t.profit >= 0 else 'neg' }}">{{ cz(t.profit, 2, True) }} {{ cur }}</b>
+<div class="tk-sub"><span class="tk-pill {{ 'good' if (t.roi or 0) >= 0 else 'bad' }}">ROI {{ pct(t.roi) }}</span><span class="tk-pill">{{ cz(t.units, 2, True) }} j.</span><span class="muted">vsazeno {{ cz(t.staked, 0) }} {{ cur }}</span></div></div>
+<div class="tk-curve">{{ curve_svg(t.curve)|safe }}<small class="muted">vývoj zisku po tiketech</small></div></div>
+<div class="tk-grid">
+<div class="tk-c"><span class="tk-l">Tikety</span><b>{{ t.n }}</b><small>vyhodnoceno{% if t.open %} · {{ t.open }} čeká ({{ cz(t.open_stake, 0) }} {{ cur }}){% endif %}{% if t.void %} · {{ t.void }} vráceno{% endif %}</small></div>
+<div class="tk-c"><span class="tk-l">OK / KO</span><b><span class="pos">{{ t.ok }}</span> <i class="tk-sl">/</i> <span class="neg">{{ t.ko }}</span></b>
+{% if t.n %}<div class="tk-bar"><i class="ok" style="width:{{ (100 * t.ok / t.n)|round(1) }}%"></i><i class="ko" style="width:{{ (100 * t.ko / t.n)|round(1) }}%"></i></div>{% endif %}<small>výherní / prohrané</small></div>
+<div class="tk-c"><span class="tk-l">Úspěšnost</span><b>{{ pct(t.hit, 0, False) }}</b>
+{% if t.hit is not none %}<div class="tk-scale"><i style="width:{{ (t.hit * 100)|round(1) }}%"></i>{% if t.implied %}<em style="left:{{ (t.implied * 100)|round(1) }}%" title="očekávaná úspěšnost podle kurzů"></em>{% endif %}</div>{% endif %}
+<small>{% if t.implied %}kurzy čekaly {{ pct(t.implied, 0, False) }} (značka na stupnici){% endif %}</small></div>
+<div class="tk-c"><span class="tk-l">Průměrný kurz</span><b>{{ cz(t.avg_odds, 2) }}</b><small>{% if t.avg_odds_ok %}vyhrané {{ cz(t.avg_odds_ok, 2) }}{% endif %}{% if t.avg_odds_all %} · všechny vsazené {{ cz(t.avg_odds_all, 2) }}{% endif %}</small></div>
+<div class="tk-c"><span class="tk-l">Zisk v jednotkách</span><b class="{{ 'pos' if t.units >= 0 else 'neg' }}">{{ cz(t.units, 2, True) }} j.</b><small>1 j. = vklad tiketu · {{ pct(t.unit_roi) }} na tiket</small></div>
+<div class="tk-c"><span class="tk-l">Průměrný vklad</span><b>{{ cz(t.avg_stake, 0) }} {{ cur }}</b><small>{% if t.clv is not none %}proti závěr. kurzu {{ '%+.1f %%'|format(t.clv) }} ({{ t.clv_n }}){% else %}závěrečné kurzy zatím nejsou{% endif %}</small></div>
+</div>
+<div class="tk-grid tk-grid2">
+<div class="tk-c"><span class="tk-l">AKU tikety – chyby</span>{% if t.combos %}
+<div class="tk-seg">{% for k, lab, cls in (('0', 'bez chyby', 'ok'), ('1', '1 chyba', 'warn'), ('2+', '2 a více', 'ko')) %}<div class="tk-sg {{ cls }}"><b>{{ t.errors[k] }}</b><small>{{ lab }}</small></div>{% endfor %}</div>
+<small>{{ t.combos }} AKU z {{ t.n }} · o jediný zápas prohráno {{ t.one_off }}× · zápasy v AKU {{ t.legs_ok }}/{{ t.legs_n }} ({{ pct(t.legs_hit, 0, False) }}){% if t.singles %} · {{ t.singles }} solo{% endif %}</small>
+{% else %}<b>–</b><small>zatím žádný vyhodnocený AKU tiket</small>{% endif %}</div>
+<div class="tk-c"><span class="tk-l">Forma – posledních {{ t.form|length }}</span><div class="tk-form">{% for r in t.form %}<i class="{{ 'ok' if r in ('won', 'half_won') else 'ko' }}" title="{{ {'won': 'výhra', 'lost': 'prohra', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(r, r) }}">{{ '✓' if r in ('won', 'half_won') else '✕' }}</i>{% else %}<span class="muted">zatím nic</span>{% endfor %}</div>
+{% if t.best %}<small>nejlepší tiket #{{ t.best.id }}: {{ cz(t.best.profit_loss, 2, True) }} {{ cur }} @ {{ cz(t.best.odds, 2) }}</small>{% endif %}</div>
+</div></section>{% endif %}
 <div class="cols"><aside>
 {{ score_form('tikety', 'tikety') }}
 <h2>Zapsat sázku</h2>
@@ -732,9 +791,10 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 <label class="row"><input type="checkbox" name="test" value="1"> Testovací tiket – jen evidovat a vyhodnotit, nepočítat do bankrollu ani statistik</label>
 <div class="row"><button>Zapsat sázku</button></div></form></div>
 </aside><div class="colmain">
+
 <h2>Otevřené tikety ({{ open_tickets|length }})</h2>
-<div class="card tablewrap"><table class="cardt"><tr><th>Den</th><th>Zápas</th><th>Sázka</th><th>Kancelář</th><th class="num">Kurz</th><th class="num">Vklad</th><th></th></tr>
-{% for k in open_tickets %}<tr><td class="muted">{{ k.match_day.strftime('%d.%m.') }}</td><td>{% if legs_by_ticket.get(k.id) %}<b>AKU ({{ legs_by_ticket[k.id]|length }} zápasy)</b>{{ leglist(legs_by_ticket[k.id]) }}{% else %}<b>{{ k.match_name or k.match_id }}</b>{% endif %}{% if k.test %} <span class="badge warn">TEST – mimo bankroll</span>{% endif %}</td><td><b>{{ 'kombinace' if legs_by_ticket.get(k.id) else k.market|bet(k.selection, k.match_name) }}</b></td><td>{{ k.bookmaker }}</td>
+<div class="card tablewrap"><table class="cardt"><tr><th>Výkop</th><th>Zápas</th><th>Sázka</th><th>Kancelář</th><th class="num">Kurz</th><th class="num">Vklad</th><th></th></tr>
+{% for k in open_tickets %}<tr><td class="muted kt">{{ kt(k.kickoff, k.match_day) }}</td><td>{% if legs_by_ticket.get(k.id) %}<b>AKU ({{ legs_by_ticket[k.id]|length }} zápasy)</b>{{ leglist(legs_by_ticket[k.id]) }}{% else %}<b>{{ k.match_name or k.match_id }}</b>{% endif %}{% if k.test %} <span class="badge warn">TEST – mimo bankroll</span>{% endif %}</td><td><b>{{ 'kombinace' if legs_by_ticket.get(k.id) else k.market|bet(k.selection, k.match_name) }}</b></td><td>{{ k.bookmaker }}</td>
 <td class="num" data-l="kurz">{{ '%.2f'|format(k.odds) }}</td><td class="num" data-l="vklad">{{ '%.0f'|format(k.stake) }}</td>
 <td><details class="fold"><summary>ručně</summary><form method="post" action="{{ url_for('ticket_settle', ticket_id=k.id) }}"><input type="hidden" name="tab" value="tikety">
 <label>Kurz bez marže těsně před zápasem (nepovinné)<input name="closing" type="number" step="0.01"></label>
@@ -743,20 +803,88 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 {% else %}<tr><td colspan="7" class="muted">Žádné otevřené tikety.</td></tr>{% endfor %}</table></div>
 <form method="post" action="{{ url_for('settle_all') }}"><input type="hidden" name="tab" value="tikety"><button class="ghost">Stáhnout výsledky a vyhodnotit automaticky</button></form>
 <h2 id="ukoncene">Ukončené tikety ({{ settled|length }})</h2>
-{% if rec.n %}<div class="card"><div class="tiles" style="margin-top:0">
-<div class="tile"><span>Vyhodnoceno</span><b>{{ rec.n }} sázek</b></div>
-<div class="tile {{ 'good' if rec.profit >= 0 else 'bad' }}"><span>Zisk</span><b>{{ '%+.0f'|format(rec.profit) }} {{ cur }}</b></div>
-<div class="tile {{ 'good' if (rec.yield_pct or 0) >= 0 else 'bad' }}"><span>Výnos</span><b>{{ '%+.1f %%'|format(rec.yield_pct) if rec.yield_pct is not none else '–' }}</b></div></div>
-<div class="muted">Výsledky ({{ rec.n }} sázek): největší propad {{ '%.0f'|format(rec.max_drawdown) }} {{ cur }} · nejdelší série proher {{ rec.longest_losing }}{% if rec.current_losing %} (teď {{ rec.current_losing }}){% endif %}</div>
-{% if rec.n < 30 %}<div class="muted note-inline">Při {{ rec.n }} sázkách jsou čísla jen orientační (potřeba desítky až stovky).</div>{% endif %}</div>{% endif %}
-<div class="card tablewrap"><table class="cardt" data-page="30"><tr><th>Den</th><th>Zápas</th><th>Výběr</th><th>Kancelář</th><th class="num">Kurz</th><th class="num">Vklad</th><th>Výsledek</th><th class="num">Zisk / ztráta</th><th class="num" title="o kolik lepší kurz jsi vzal než ten těsně před zápasem; dlouhodobě v plusu = sázíš chytře">Proti závěr. kurzu</th></tr>
-{% for k in settled %}<tr class="r-{{ k.status }}"><td class="muted">{{ k.match_day.strftime('%d.%m.%Y') }}</td><td>{% if legs_by_ticket.get(k.id) %}<b>AKU ({{ legs_by_ticket[k.id]|length }} zápasy)</b>{{ leglist(legs_by_ticket[k.id]) }}{% else %}<b>{{ k.match_name or k.match_id }}</b>{% endif %}{% if k.test %} <span class="badge warn">TEST – mimo bankroll</span>{% endif %}</td>
+{% if rec.n %}<div class="muted tk-note">Výsledky ({{ rec.n }} sázek): největší propad {{ '%.0f'|format(rec.max_drawdown) }} {{ cur }} · nejdelší série proher {{ rec.longest_losing }}{% if rec.current_losing %} (teď {{ rec.current_losing }}){% endif %}{% if rec.n < 30 %} · při {{ rec.n }} tiketech jsou čísla jen orientační{% endif %}</div>{% endif %}
+<div class="card tablewrap"><table class="cardt" data-page="30"><tr><th>Výkop</th><th>Zápas</th><th>Výběr</th><th>Kancelář</th><th class="num">Kurz</th><th class="num">Vklad</th><th>Výsledek</th><th class="num">Zisk / ztráta</th><th class="num" title="o kolik lepší kurz jsi vzal než ten těsně před zápasem; dlouhodobě v plusu = sázíš chytře">Proti závěr. kurzu</th></tr>
+{% for k in settled %}<tr class="r-{{ k.status }}"><td class="muted kt">{{ kt(k.kickoff, k.match_day, True) }}</td><td>{% if legs_by_ticket.get(k.id) %}<b>AKU ({{ legs_by_ticket[k.id]|length }} zápasy)</b>{{ leglist(legs_by_ticket[k.id]) }}{% else %}<b>{{ k.match_name or k.match_id }}</b>{% endif %}{% if k.test %} <span class="badge warn">TEST – mimo bankroll</span>{% endif %}</td>
 <td>{{ 'kombinace' if legs_by_ticket.get(k.id) else k.market|bet(k.selection, k.match_name) }}</td><td>{{ k.bookmaker }}</td><td class="num" data-l="kurz">{{ '%.2f'|format(k.odds) }}</td><td class="num" data-l="vklad">{{ '%.0f'|format(k.stake) }}</td>
 <td>{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(k.status, k.status) }}</td>
 <td class="num {{ 'pos' if k.profit_loss >= 0 else 'neg' }}">{{ '%+.0f'|format(k.profit_loss) }}</td>
 <td class="num">{{ '%+.1f %%'|format(k.clv_pct) if k.clv_pct is not none else '–' }}</td></tr>
 {% else %}<tr><td colspan="9" class="muted">Zatím žádné vyhodnocené sázky.</td></tr>{% endfor %}</table></div>
 </div></div>
+
+
+{% elif tab == 'mesic' %}{% set R = mrep.rep %}{% set T = R.tickets %}
+{{ page_head('Výsledky', 'Měsíční report – ' ~ R.label, 'Souhrn celého měsíce ze všech částí bota. Automat ho uloží poslední den měsíce ve 23:00 a znovu 1. den v 9:00 (to už jsou vyhodnocené i noční zápasy). Jen čtení dat, nic se tím nemění.') }}
+<div class="mr-bar">{% if mrep.live %}<span class="tk-pill">průběžný stav · {{ R.generated }}</span>{% else %}<span class="tk-pill good">uložený report · {{ R.generated }}{{ ' · uzávěrka' if R.stage == 'final' }}</span>{% endif %}
+<a class="tk-pill{{ ' on' if mrep.live }}" href="{{ url_for('index', tab='mesic') }}">aktuální měsíc</a>
+{% for m in mrep.saved %}<a class="tk-pill{{ ' on' if not mrep.live and m == mrep.month }}" href="{{ url_for('index', tab='mesic', m=m) }}">{{ m }}</a>{% endfor %}
+{% for f, name in reports %}<a class="tk-pill" href="{{ url_for('report_file', name=f) }}" target="_blank" rel="noopener">📄 {{ name }}</a>{% endfor %}</div>
+
+<section class="tk mr-hero">
+<div class="tk-hero"><div class="tk-main"><span class="tk-l">Ostré tikety – čistý zisk</span><b class="{{ 'pos' if T.profit >= 0 else 'neg' }}">{{ cz(T.profit, 2, True) }} {{ cur }}</b>
+<div class="tk-sub"><span class="tk-pill {{ 'good' if (T.roi or 0) >= 0 else 'bad' }}">ROI {{ pct(T.roi) }}</span><span class="tk-pill">{{ cz(T.units, 2, True) }} j.</span><span class="muted">vsazeno {{ cz(T.staked, 0) }} {{ cur }} · {{ T.n }} tiketů{% if T.open %} · {{ T.open }} čeká{% endif %}</span></div></div>
+<div class="tk-curve">{{ curve_svg(T.curve, 320, 90, 'vývoj zisku tiketů')|safe }}<small class="muted">vývoj zisku po tiketech · bankroll {% if T.bank.start %}{{ cz(T.bank.start, 2) }} → {% endif %}<b>{{ cz(T.bank.end, 2) }} {{ cur }}</b>{% if T.bank.deposits %} · vklady v měsíci {{ cz(T.bank.deposits, 0) }} {{ cur }}{% endif %}</small></div></div>
+<div class="mr-gauges">
+<div>{{ gauge_svg(T.hit, T.implied, 0, 1, pct(T.hit, 0, False), 'úspěšnost tiketů')|safe }}<small>čárka = co čekaly kurzy ({{ pct(T.implied, 0, False) }})</small></div>
+<div>{{ gauge_svg(T.legs_hit, none, 0, 1, pct(T.legs_hit, 0, False), 'trefené zápasy v AKU')|safe }}<small>{{ T.legs_ok }} z {{ T.legs_n }} zápasů</small></div>
+<div>{{ gauge_svg(T.roi, 0, -1, 1, pct(T.roi, 0), 'ROI (−100 až +100 %)')|safe }}<small>čárka = nula</small></div>
+<div class="mr-kv"><span class="tk-l">Klíčová čísla</span>
+<p>OK / KO <b><span class="pos">{{ T.ok }}</span> / <span class="neg">{{ T.ko }}</span></b></p>
+<p>Průměrný kurz <b>{{ cz(T.avg_odds, 2) }}</b></p>
+<p>Průměrný vklad <b>{{ cz(T.avg_stake, 0) }} {{ cur }}</b></p>
+<p>Největší propad <b>{{ cz(T.track.max_drawdown, 2) }} {{ cur }}</b></p>
+<p>Nejdelší série proher <b>{{ T.track.longest_losing }}</b></p></div>
+</div></section>
+
+{% if R.highlights %}<div class="mr-hl">{% for h in R.highlights %}<div class="mr-h {{ h.tone }}">{{ h.text }}</div>{% endfor %}</div>{% endif %}
+
+<div class="mr-two">
+<section class="tk"><span class="tk-l">Denní výsledek tiketů ({{ cur }})</span>{{ bars_svg(T.bank.daily)|safe or '<div class="muted">Zatím žádný vyhodnocený den.</div>'|safe }}</section>
+<section class="tk"><span class="tk-l">AKU tikety – kolik chyb</span>
+{% if T.combos %}<div class="tk-seg">{% for k, lab, cls in (('0', 'bez chyby', 'ok'), ('1', '1 chyba', 'warn'), ('2+', '2 a více', 'ko')) %}<div class="tk-sg {{ cls }}"><b>{{ T.errors[k] }}</b><small>{{ lab }}</small></div>{% endfor %}</div>
+<div class="tk-bar mr-seg">{% for k, cls in (('0', 'ok'), ('1', 'warn'), ('2+', 'ko')) %}<i class="{{ cls }}" style="width:{{ (100 * T.errors[k] / T.combos)|round(1) }}%"></i>{% endfor %}</div>
+<small class="muted">{{ T.combos }} AKU tiketů · o jediný zápas prohráno {{ T.one_off }}×{% if T.singles %} · {{ T.singles }} solo{% endif %}</small>{% else %}<div class="muted">Žádný vyhodnocený AKU tiket.</div>{% endif %}</section>
+</div>
+
+{% macro dbar(v, scale=1.0) %}{% if v is none %}<span class="muted">–</span>{% else %}{% set w = [[(v / scale) * 50, 50]|min, -50]|max %}<span class="mr-dbw"><span class="mr-db"><i class="{{ 'p' if v >= 0 else 'n' }}" style="{{ 'left:50%' if v >= 0 else 'right:50%' }};width:{{ w|abs|round(1) }}%"></i></span><b class="{{ 'pos' if v >= 0 else 'neg' }}">{{ pct(v) }}</b></span>{% endif %}{% endmacro %}
+{% macro grp(title, rows) %}<section class="tk"><span class="tk-l">{{ title }}</span>{% if rows %}<div class="tablewrap"><table class="mr-t"><tr><th></th><th class="num">Tiketů</th><th class="num">OK</th><th class="num">Ø kurz</th><th class="num">Zisk</th><th>ROI</th></tr>
+{% for r in rows %}<tr><td>{{ r.key }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.ok }}</td><td class="num">{{ cz(r.odds, 2) }}</td><td class="num {{ 'pos' if r.profit >= 0 else 'neg' }}">{{ cz(r.profit, 2, True) }}</td><td>{{ dbar(r.roi) }}</td></tr>{% endfor %}</table></div>{% else %}<div class="muted">Bez dat.</div>{% endif %}</section>{% endmacro %}
+<div class="mr-grid">{{ grp('Podle sportu', T.by_sport) }}{{ grp('Podle typu tiketu', T.by_type) }}{{ grp('Podle kurzu', T.by_band) }}{{ grp('Podle kanceláře', T.by_book) }}</div>
+
+<section class="tk"><span class="tk-l">Profily bota – sledování bez peněz (1 j. na sázku)</span>
+{% if R.profiles %}<div class="tablewrap"><table class="mr-t"><tr><th>Profil</th><th class="num">Sázek</th><th class="num">V / P</th><th class="num">Úspěšnost</th><th class="num">Ø kurz</th><th class="num">Zisk (j.)</th><th>ROI (stupnice ±50 %)</th><th class="num">95% interval</th></tr>
+{% for p in R.profiles %}<tr><td><b>{{ p.name }}</b>{% if p.shadow %} <span class="badge warn">SHADOW</span>{% endif %}{% if p.n and p.n < 30 %} <span class="badge">málo dat</span>{% endif %}{% if p.open %}<div class="muted">{{ p.open }} čeká</div>{% endif %}</td>
+<td class="num">{{ p.n }}</td><td class="num">{{ p.w }} / {{ p.l }}</td><td class="num">{{ pct(p.hit, 0, False) }}</td><td class="num">{{ cz(p.odds, 2) }}</td>
+<td class="num {{ 'pos' if p.profit >= 0 else 'neg' }}">{{ cz(p.profit, 2, True) }}</td><td>{{ dbar(p.roi, 0.5) }}</td>
+<td class="num muted">{% if p.ci %}{{ cz(p.ci[0] * 100, 0, True) }} až {{ cz(p.ci[1] * 100, 0, True) }} %{% else %}–{% endif %}</td></tr>{% endfor %}
+{% if R.p5 %}{% set p = R.p5 %}<tr><td><b>Profil 5 – Market Value</b> <span class="badge warn">SHADOW</span></td><td class="num">{{ p.n }}</td><td class="num">{{ p.w }} / {{ p.l }}</td><td class="num">{{ pct(p.hit, 0, False) }}</td><td class="num">{{ cz(p.odds, 2) }}</td><td class="num {{ 'pos' if p.profit >= 0 else 'neg' }}">{{ cz(p.profit, 2, True) }}</td><td>{{ dbar(p.roi, 0.5) }}</td><td class="num muted">{% if p.ci %}{{ cz(p.ci[0] * 100, 0, True) }} až {{ cz(p.ci[1] * 100, 0, True) }} %{% else %}–{% endif %}</td></tr>{% endif %}
+</table></div><div class="muted">Interval ukazuje, kde se skutečný výnos s 95% jistotou pohybuje; když obsahuje nulu, zisk ani ztráta zatím nejsou prokázané. Sázky jednoho zápasu nejsou nezávislé.</div>
+{% else %}<div class="muted">V tomto měsíci zatím nic vyhodnoceno.</div>{% endif %}</section>
+
+{% if R.p4 %}{% set P = R.p4 %}<div class="mr-two">
+<section class="tk"><span class="tk-l">Profil 4 – Expert: rozhodnutí</span>
+<table class="mr-t"><tr><th>Rozhodnutí</th><th class="num">Sázek</th><th>ROI</th><th class="num">Proti závěr. kurzu</th></tr>
+{% for d in P.decisions %}<tr><td><span class="badge {{ 'tipb' if d.decision == 'APPROVED BET' else 'warn' if 'WATCH' in d.decision else 'bad' }}">{{ d.decision }}</span>
+<div class="muted">NHL {{ d.NHL.n }} ({{ pct(d.NHL.roi, 0) }}) · fotbal {{ d.fotbal.n }} ({{ pct(d.fotbal.roi, 0) }})</div></td>
+<td class="num">{{ d.all.n }}{% if d.all.open %}<div class="muted">{{ d.all.open }} čeká</div>{% endif %}</td><td>{{ dbar(d.all.roi, 0.5) }}</td>
+<td class="num {{ 'pos' if (d.all.clv or 0) > 0 else 'neg' if d.all.clv }}">{{ pct(d.all.clv) }}<div class="muted">{{ d.all.clv_n }} sázek</div></td></tr>{% endfor %}</table>
+<div class="muted">Sázet se mají jen schválené (APPROVED BET). Kladné „proti závěr. kurzu“ = bot bral lepší kurz, než jaký platil při výkopu – to je nejspolehlivější známka kvality.</div></section>
+<section class="tk"><span class="tk-l">Modely A–D proti trhu (log loss, nižší = lepší)</span>
+{% if P.models %}<table class="mr-t"><tr><th>Sport · model</th><th class="num">Předpovědí</th><th class="num">Model</th><th class="num">Trh</th><th>Lepší než trh</th></tr>
+{% for m in P.models %}<tr><td><b>{{ m.sport }} · {{ m.model }}</b> <span class="muted">{{ {'A': 'Dixon-Coles', 'B': 'trh bez marže', 'C': 'mix A a trhu', 'D': 'konzervativní'}.get(m.model, '') }}</span></td>
+<td class="num">{{ cz(m.n, 0) }}</td><td class="num">{{ cz(m.ll, 3) }}</td><td class="num">{{ cz(m.mll, 3) }}</td><td>{{ dbar(m.skill, 0.1) }}</td></tr>{% endfor %}</table>
+<div class="muted">„Lepší než trh“ = o kolik procent má model nižší chybu než kurzy kanceláří (stupnice ±10 %). Záporné = trh předpovídá lépe.</div>{% else %}<div class="muted">Bez vyhodnocených předpovědí.</div>{% endif %}
+{% if P.audit.runs %}<div class="mr-audit {{ 'good' if not P.audit.mismatched else 'bad' }}"><b>{{ '✓' if not P.audit.mismatched else '!' }}</b> Kontrola vyhodnocení: {{ P.audit.runs }} běhů · {{ cz(P.audit.checked, 0) }} kontrol · neshod {{ P.audit.mismatched }}</div>{% endif %}</section>
+</div>{% endif %}
+
+<section class="tk"><span class="tk-l">Všechny tikety měsíce ({{ T.list|length }})</span>
+<div class="tablewrap"><table class="mr-t" data-page="30"><tr><th>#</th><th>Výkop</th><th>Zápasy</th><th class="num">Kurz</th><th class="num">Vklad</th><th>Výsledek</th><th class="num">Zisk</th></tr>
+{% for k in T.list|reverse %}<tr class="r-{{ k.status }}"><td class="muted">{{ k.id }}</td><td class="kt muted">{{ k.kickoff }}</td>
+<td>{% if k.legs %}{% for l in k.legs %}<div>{{ {'won': '✅', 'lost': '❌', 'void': '↩️', 'half_won': '½✅', 'half_lost': '½❌'}.get(l.status, '⏳') }} <span class="kt muted">{{ l.kickoff }}</span> {{ l.name }} <span class="muted">@ {{ cz(l.odds, 2) }}{{ ' · ' ~ l.score if l.score }}</span></div>{% endfor %}{% else %}{{ k.match }}{% endif %}{% if k.test %} <span class="badge warn">TEST</span>{% endif %}</td>
+<td class="num">{{ cz(k.odds, 2) }}</td><td class="num">{{ cz(k.stake, 0) }}</td><td>{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno', 'open': 'čeká', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(k.status, k.status) }}</td>
+<td class="num {{ 'pos' if (k.pl or 0) >= 0 else 'neg' }}">{{ cz(k.pl, 2, True) if k.pl is not none else '–' }}</td></tr>{% else %}<tr><td colspan="7" class="muted">V tomto měsíci žádné tikety.</td></tr>{% endfor %}</table></div></section>
+<div class="muted">Definice: OK = výhra, KO = prohra, vrácené sázky se do výsledků nepočítají, testovací tikety nikdy. Zisk v jednotkách: každý tiket = 1 j. (zisk / vklad). Profily jsou papírové sázky bez peněz – jednotky a koruny se nesčítají. Výsledky měsíce nejsou důkaz dlouhodobé výnosnosti.</div>
 
 
 {% elif tab == 'sledovani' %}
@@ -811,7 +939,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 {% if r5.reasons %}<details class="fold card"><summary>Důvody odmítnutí ({{ r5.rejected }})</summary>{% for k, n in r5.reasons.items() %}<div class="p4kv">{{ k }}: <b>{{ n }}</b></div>{% endfor %}</details>{% endif %}
 <h2>Kandidáti a odmítnuté nabídky</h2>
 <div class="card tablewrap"><table class="cardt"><tr><th>Zápas</th><th>Výběr</th><th class="num">Kurz</th><th class="num">Férový</th><th class="num">EV trh</th><th>Stav</th></tr>
-{% for c in p5.rows %}<tr><td>{{ c.match }}<div class="muted">{{ c.kickoff.strftime('%d.%m. %H:%M') }} UTC · {{ c.league }} · {{ c.n_ref }} nezávislých kanc.</div></td><td><b>{{ c.market|bet(c.selection, c.match) }}</b><div class="muted">{{ c.book }}</div></td>
+{% for c in p5.rows %}<tr><td>{{ c.match }}<div class="muted">{{ c.kickoff|ko }} · {{ c.league }} · {{ c.n_ref }} nezávislých kanc.</div></td><td><b>{{ c.market|bet(c.selection, c.match) }}</b><div class="muted">{{ c.book }}</div></td>
 <td class="num" data-l="kurz">{{ '%.2f'|format(c.odds) }}</td><td class="num" data-l="férový">{{ '%.2f'|format(c.fair_odds) if c.fair_odds else '–' }}</td><td class="num" data-l="EV">{{ '%+.1f %%'|format(c.edge * 100) if c.edge is not none else '–' }}</td>
 <td>{% if c.status == 'candidate' %}<span class="badge tipb">kandidát</span>{% else %}<span class="badge">odmítnuto</span><div class="muted">{{ c.reasons|replace('[', '')|replace(']', '')|replace('"', '') }}</div>{% endif %}{% if c.result %} <span class="res {{ c.result }}">{{ c.result }}</span> <span class="muted">{{ c.score }}</span>{% endif %}{% if c.clv is not none %}<div class="muted">CLV {{ '%+.1f %%'|format(c.clv * 100) }} ({{ c.closing_kind }})</div>{% endif %}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">Zatím žádný kandidát – vzniknou při dalších skenech automatu z už stažených kurzů (žádné další dotazy na API).</td></tr>{% endfor %}</table></div>{% endif %}
@@ -854,9 +982,9 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 </section><section data-sub="cek" data-label="Čeká ({{ paper_open|length }})" data-pos="1">
 <h2>Čeká na výsledek ({{ paper_open|length }})</h2>
 <div class="card sec-warn tablewrap"><table class="cardt"><tr><th>Zápas</th><th>Výběr</th><th class="num">Kurz</th><th class="num">Model</th><th class="num" title="kolik průměrně vyděláš na každých 100 Kč vsazených, pokud odhad modelu sedí (+10 % = +10 Kč na 100 Kč)">Čekaný zisk</th><th></th></tr>
-{% macro pname(p) %}{% if p.legs %}{% for x in p.legs %}<div><b>{{ x.label }}</b> – {{ x.name }} @ {{ '%.2f'|format(x.odds) }}{% if x.result %} <span class="res {{ 'won' if x.result in ('won', 'half_won') else 'lost' if x.result in ('lost', 'half_lost') else '' }}">{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(x.result, x.result) }}</span> <span class="muted">{{ x.score }}</span>{% endif %}</div>{% endfor %}{% else %}{{ p.name }}{% endif %}{% endmacro %}
+{% macro pname(p) %}{% if p.legs %}{% for x in p.legs %}<div><span class="kt muted">{{ x.kickoff|ko }}</span> <b>{{ x.label }}</b> – {{ x.name }} @ {{ '%.2f'|format(x.odds) }}{% if x.result %} <span class="res {{ 'won' if x.result in ('won', 'half_won') else 'lost' if x.result in ('lost', 'half_lost') else '' }}">{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(x.result, x.result) }}</span> <span class="muted">{{ x.score }}</span>{% endif %}</div>{% endfor %}{% else %}{{ p.name }}{% endif %}{% endmacro %}
 {% macro pboxes(secs) %}<div class="boxes">{% for sec in secs %}<div class="box"><h4>{{ sec.title }}</h4><ul>{% for l in sec.lines %}<li>{{ l }}</li>{% endfor %}</ul></div>{% endfor %}</div>{% endmacro %}{% macro prozbor(p) %}{% set legi = p.legs|selectattr('info')|list if p.legs else [] %}{% set exs = pick_extra(p) %}{% if p.detail or p.info or legi or exs %}<details class="fold"><summary>rozbor</summary>{% if p.detail %}<div class="muted">{{ p.detail }}</div>{% endif %}{% if exs %}{{ pboxes(exs) }}{% endif %}{% if p.info %}{{ pboxes(p.info) }}{% endif %}{% for x in legi %}{{ pboxes(x.info) }}{% endfor %}</details>{% else %}<div class="muted">rozbor zápasu není k dispozici</div>{% endif %}{% endmacro %}
-{% for p in paper_open %}<tr><td>{{ pname(p) }}<div class="muted">{{ p.day }} · {{ p.source }}</div>{% for f in p.flags %}<div><span class="badge warn">{{ f }}</span></div>{% endfor %}{% if p.integrity %}<div><span class="badge {{ 'tipb' if p.integrity.status == 'OVĚŘENO' else 'bad' if p.integrity.status == 'PODEZŘELÉ' else 'warn' }}">kurz: {{ p.integrity.status }}</span></div>{% endif %}{{ prozbor(p) }}</td><td><b>{{ p.market|bet(p.selection, p.name) }}</b><div class="muted">{{ p.book }}</div></td><td class="num" data-l="kurz">{{ '%.2f'|format(p.odds) }}</td>
+{% for p in paper_open %}<tr><td>{{ pname(p) }}<div class="muted">{{ pkt(p) }} · {{ p.source }}</div>{% for f in p.flags %}<div><span class="badge warn">{{ f }}</span></div>{% endfor %}{% if p.integrity %}<div><span class="badge {{ 'tipb' if p.integrity.status == 'OVĚŘENO' else 'bad' if p.integrity.status == 'PODEZŘELÉ' else 'warn' }}">kurz: {{ p.integrity.status }}</span></div>{% endif %}{{ prozbor(p) }}</td><td><b>{{ p.market|bet(p.selection, p.name) }}</b><div class="muted">{{ p.book }}</div></td><td class="num" data-l="kurz">{{ '%.2f'|format(p.odds) }}</td>
 <td class="num" data-l="šance">{{ '%.0f %%'|format(p.p_model * 100) if p.p_model else '–' }}</td><td class="num">{% if p.ev is not none %}<span class="edge {{ 'hi' if p.ev > 0.15 }}">{{ '%+.1f %%'|format(p.ev * 100) }}</span>{% else %}–{% endif %}</td>
 <td><details class="fold"><summary>ručně</summary><form method="post" action="{{ url_for('paper_result', pick_id=p.id) }}" class="row" style="margin:4px 0"><input type="hidden" name="tab" value="sledovani"><input type="hidden" name="profile" value="{{ prof.key }}">
 <select name="result"><option value="won">vyhráno</option><option value="lost">prohráno</option><option value="void">vráceno</option></select><button class="sm">Zapsat</button></form>
@@ -866,7 +994,7 @@ button{background:linear-gradient(135deg,#1975e8,#1057b8);border-radius:9px;padd
 {% else %}Teď nic nečeká. Profil vybírá z kurzů při každém skenu automatu; když u zápasu nic nesplní jeho pravidla, nic nepřidá.{% endif %}</td></tr>{% endfor %}</table></div>
 {% if prof.method == 'sim' %}<h2>Rozbory zápasů ({{ sim_rows|length }})</h2>
 <div class="card"><div class="muted">Profil 3 rozebere při každém skenu každý zápas – i když vhodnou sázku nenajde. Góly se fitují z kurzů kanceláří (kurzové API + medián kanceláří z API-Football), pak simulace a 4 scénáře. Rozbor odehraného zápasu zmizí po 2 dnech.</div>
-{% for a in sim_rows %}<details class="fold"><summary><b>{{ a.name }}</b> <span class="muted">{{ a.kickoff[:16]|replace('T', ' ') }} UTC · {{ leagues[a.league].name if a.league in leagues else a.league }}</span><br>
+{% for a in sim_rows %}<details class="fold"><summary><b>{{ a.name }}</b> <span class="muted">výkop {{ a.kickoff|ko }} · {{ leagues[a.league].name if a.league in leagues else a.league }}</span><br>
 {% if a.verdict.startswith('sázka') %}<span class="badge tipb">{{ a.verdict }}</span>{% else %}<span class="badge">{{ a.verdict }}</span>{% endif %}</summary>
 <div class="muted">{% if a.lam is defined %}Trh čeká {{ '%.2f'|format(a.lam) }} : {{ '%.2f'|format(a.mu) }} gólu (z {{ a.fit_markets }} trhů, odchylka fitu {{ '%.1f'|format(a.fit_err * 100) }} %).
 Nejčastější výsledky simulace: {% for sc, p in a.top %}{{ sc }} {{ '%.0f'|format(p * 100) }} %{{ ', ' if not loop.last }}{% endfor %}.{% endif %}
@@ -889,7 +1017,7 @@ Trhy: {{ a.markets|join(', ') }}. V pásmu kurzů posouzeno {{ a.checked }} sáz
 {% set nskip = paper_done|selectattr('id', 'in', done_skip)|list|length %}<details class="fold card" open><summary>Vyhodnoceno ({{ paper_done|length }}{% if nskip %}, započítáno {{ paper_done|length - nskip }}{% endif %})</summary>
 {% if nskip %}<input type="checkbox" id="konly" class="konly"><label for="konly" class="muted"> zobrazit jen započítané do statistiky</label>{% endif %}
 <div class="tablewrap"><table class="cardt" data-page="40"><tr><th>Zápas</th><th>Výběr</th><th class="num">Kurz</th><th>Skóre</th><th>Výsledek</th><th class="num">Zisk (j.)</th></tr>
-{% for p in paper_done %}<tr class="r-{{ p.result }}{{ ' kskip' if p.id in done_skip }}"><td>{{ pname(p) }}<div class="muted">{{ p.day }}</div>{{ prozbor(p) }}</td><td>{{ p.market|bet(p.selection, p.name) }}</td><td class="num" data-l="kurz">{{ '%.2f'|format(p.odds) }}</td><td data-l="skóre">{{ p.score or '–' }}</td><td><span class="res {{ p.result }}">{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno'}.get(p.result, p.result) }}</span></td>
+{% for p in paper_done %}<tr class="r-{{ p.result }}{{ ' kskip' if p.id in done_skip }}"><td>{{ pname(p) }}<div class="muted">{{ pkt(p) }}</div>{{ prozbor(p) }}</td><td>{{ p.market|bet(p.selection, p.name) }}</td><td class="num" data-l="kurz">{{ '%.2f'|format(p.odds) }}</td><td data-l="skóre">{{ p.score or '–' }}</td><td><span class="res {{ p.result }}">{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno'}.get(p.result, p.result) }}</span></td>
 <td class="num {{ 'pos' if p.profit >= 0 else 'neg' }}">{{ '%+.2f'|format(p.profit) }}</td></tr>
 {% else %}<tr><td colspan="6" class="muted">Zatím nic.</td></tr>{% endfor %}</table></div></details>
 </section></div>
@@ -1142,7 +1270,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 <div class="stat"><span>Zisk · úspěšnost</span><b class="{{ 'pos' if s.profit >= 0 else 'neg' }}">{{ '%+.2f'|format(s.profit) }} j.</b><small>{{ ('%.0f %%'|format(s.win_rate * 100)) if s.n else '–' }} výher · yield {{ ('%+.1f %%'|format(s.yield * 100)) if s.n else '–' }}</small></div>
 <div class="stat"><span>CLV</span><b>{{ ('%+.1f %%'|format(s.avg_clv * 100)) if s.clv_n else '–' }}</b><small>{{ s.clv_n }} se závěrečným kurzem · {{ s.yield_status }}</small></div>{% endfor %}</div></div>
 <div class="card tablewrap"><table class="cardt" data-page="30"><tr><th>Výkop</th><th>Zápas</th><th>Tip</th><th>Rozhodnutí</th><th>Výsledek</th><th class="num">Zisk (j.)</th><th class="num">CLV</th></tr>
-{% for r in tp.rows %}<tr class="{{ ('r-' ~ r.result) if r.result }}"><td class="muted">{{ (r.kickoff or '')[:16]|replace('T', ' ') }}</td><td><b>{{ r.match }}</b><div class="muted">{{ r.league }}</div></td>
+{% for r in tp.rows %}<tr class="{{ ('r-' ~ r.result) if r.result }}"><td class="muted kt">{{ r.kickoff|ko }}</td><td><b>{{ r.match }}</b><div class="muted">{{ r.league }}</div></td>
 <td>{{ r.label }} @ <b>{{ '%.2f'|format(r.odds) }}</b> <span class="muted">{{ r.bookmaker }}</span></td>
 <td><span class="badge {{ 'tipb' if r.decision == 'APPROVED BET' else 'warn' }}">{{ 'SCHVÁLENO' if r.decision == 'APPROVED BET' else 'WATCH' }}</span></td>
 <td data-l="výsledek">{% if r.result %}<span class="res {{ 'won' if r.result in ('won', 'half_won') else 'lost' if r.result in ('lost', 'half_lost') else '' }}">{{ {'won': 'výhra', 'lost': 'prohra', 'void': 'vráceno', 'half_won': 'půl výhra', 'half_lost': 'půl prohra'}.get(r.result, r.result) }}</span> {{ r.score or '' }}{% else %}<span class="muted">čeká</span>{% endif %}</td>
@@ -1171,7 +1299,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 <details class="fold"><summary>Co znamenají ukazatele</summary><div class="muted"><b>Brier</b> – jak přesně model odhaduje pravděpodobnosti (nižší = lepší). <b>Log loss</b> – jak silně jsou trestány sebejisté chybné odhady (nižší = lepší). <b>Proti trhu</b> – rozdíl log loss modelu a trhu bez marže na stejných řádcích; záporný = model lepší. <b>Kalibrace</b> – sedí odhad 60 % s tím, že to vyjde v 60 % případů? <b>CLV</b> – zda jsme získali lepší kurz než závěrečný trh. <b>Kvalita dat</b> – kvalita vstupních informací. <b>Opportunity Ranking</b> – jak zajímavá je příležitost proti ostatním (ne šance na výhru). Intervaly 95 % jsou z bootstrapu po zápasech; pod 30 zápasy se o průkaznosti nerozhoduje.</div></details></div>
 {% if ig %}
 {% set opp = ig.opportunities %}<h3>Opportunity Ranking – nejlepší aktuální příležitosti</h3>
-{% if opp %}<div class="p4opp">{% for o in opp[:8] %}<details class="p4oppc"><summary><span class="p4rank">{{ '%.0f'|format(o.rank or 0) }}</span><span><b>{{ o.label }}</b> @ {{ '%.2f'|format(o.odds) }} <span class="muted">{{ o.book }}</span><br><small class="muted">{{ o.match }} · {{ (o.kickoff or '')[:16]|replace('T', ' ') }}</small></span>
+{% if opp %}<div class="p4opp">{% for o in opp[:8] %}<details class="p4oppc"><summary><span class="p4rank">{{ '%.0f'|format(o.rank or 0) }}</span><span><b>{{ o.label }}</b> @ {{ '%.2f'|format(o.odds) }} <span class="muted">{{ o.book }}</span><br><small class="muted">{{ o.match }} · výkop {{ o.kickoff|ko }}</small></span>
 <span class="badge {{ 'tipb' if o.decision == 'APPROVED BET' else 'warn' if 'WATCH' in (o.decision or '') else 'bad' }}">{{ o.decision }}</span></summary>
 <div class="p4kv">EV {{ '%+.1f %%'|format(o.ev * 100) if o.ev is not none else '–' }} · konzervativní {{ '%+.1f %%'|format(o.ev_conservative * 100) if o.ev_conservative is not none else '–' }} · min. kurz {{ '%.2f'|format(o.min_odds) if o.min_odds else '–' }} · kvalita dat {{ '%.0f'|format(o.quality) if o.quality is not none else '–' }}/100 · robustnost {{ '%.0f'|format(o.robustness or 0) }}/100</div>
 {% if o.quality_groups %}<div class="p4kv">Kvalita: {% for gk, gv in o.quality_groups.items() if gv is not none %}{{ gk }} {{ '%.0f'|format(gv) }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
@@ -1185,7 +1313,7 @@ fortuna | OU_3.5 | 2.30 1.66">{{ p2f.odds }}</textarea></label>
 <div class="muted">Výběrů: {{ mi.total }}{% if mi['items']|length < mi.total %} (v panelu prvních {{ mi['items']|length }} – podezřelé a neověřené první; všechny jsou v Excelu, list Market Integrity){% endif %}.</div>
 <details class="fold"><summary>Neověřené a podezřelé kurzy ({{ mi['items']|rejectattr('verdict', 'equalto', 'OVĚŘENO')|list|length }})</summary><div class="p4mcards">
 {% for it in mi['items'] if it.verdict != 'OVĚŘENO' %}{% if loop.index <= 30 %}<div class="p4mcard"><div class="p4mhead"><b>{{ it.label }}</b><small>{{ it.book }} {{ '%.2f'|format(it.odds) }}</small></div>
-<div class="p4kv">{{ it.match }} · {{ (it.kickoff or '')[:16]|replace('T', ' ') }}</div>
+<div class="p4kv">{{ it.match }} · výkop {{ it.kickoff|ko }}</div>
 <div class="p4kv">Medián {{ '%.2f'|format(it.median) if it.median else '–' }} · férový trh {{ '%.2f'|format(it.fair_market) if it.fair_market else '–' }} · odchylka {{ '%+.0f %%'|format(it.dev * 100) if it.dev is not none else '–' }} · {{ it.books or 0 }} kanc. · stáří {{ it.age_min if it.age_min is not none else '–' }} min</div>
 <div class="p4kv">Protistrana: {{ '–' if it.counterside is none else ('ověřena' if it.counterside else 'chybí') }} · přepočet: {{ it.independent or '–' }}</div>
 <div class="p4kv"><b>{{ it.verdict }}</b></div><div class="muted">{{ it.reasons|join('; ') }}</div></div>{% endif %}{% endfor %}</div></details>
@@ -1747,18 +1875,41 @@ def _bet(market: str | None, selection: str | None, match: str | None = "") -> s
     return text if text != f"{market} {selection}" else f"{market} {selection or ''}".strip()
 
 
+def _cz(v, dec: int = 2, sign: bool = False) -> str:
+    """Cislo ceskym zapisem (1 234,56); None -> pomlcka."""
+    if v is None:
+        return "–"
+    txt = f"{v:{'+' if sign else ''},.{dec}f}".replace(",", " ").replace(".", ",")
+    return txt.replace("-", "−")
+
+
+def _pct(v, dec: int = 1, sign: bool = True) -> str:
+    return "–" if v is None else _cz(v * 100, dec, sign) + " %"
+
+
+def _kt(kickoff, day=None, year: bool = False) -> str:
+    """Vykop pro tabulky: 'dd.mm. HH:MM' cesky cas; bez znameho casu jen den."""
+    if kickoff:
+        loc = kickoffs.to_local(kickoffs._parse(kickoff))
+        return loc.strftime("%d.%m.%Y %H:%M" if year else "%d.%m. %H:%M")
+    if isinstance(day, str):
+        day = date.fromisoformat(day[:10]) if day else None
+    return day.strftime("%d.%m.%Y" if year else "%d.%m.") if day else ""
+
+
 def _pending(open_tickets, open_picks) -> list[dict]:
     """Zapasy, u kterych neco ceka na vysledek (tikety i sledovane vybery), jeden radek na zapas."""
     out: dict[tuple, dict] = {}
-    items = [(t.match_name, t.match_day, "tikety") for t in open_tickets if t.match_name and t.match_day]
-    items += [(p.name, date.fromisoformat(p.day), "vybery") for p in open_picks]
-    for name, day, what in items:
+    items = [(t.match_name, t.match_day, "tikety", getattr(t, "kickoff", None)) for t in open_tickets if t.match_name and t.match_day]
+    items += [(p.name, date.fromisoformat(p.day), "vybery", p.kickoff if p.source != "rucne" else None) for p in open_picks]
+    for name, day, what, ko in items:
         if " - " not in name or day > date.today():  # budouci zapas jeste nema vysledek
             continue
         key = (*(czechodds._en(x.strip()) for x in name.split(" - ", 1)), day)
         row = out.setdefault(key, {"key": f"{day.isoformat()}|{name}", "name": name, "day": day,
-                                   "day_label": day.strftime("%d.%m."), "tikety": 0, "vybery": 0})
+                                   "day_label": day.strftime("%d.%m."), "time": "", "tikety": 0, "vybery": 0})
         row[what] += 1
+        row["time"] = row["time"] or kickoffs.hhmm(ko)
     rows = sorted(out.values(), key=lambda r: r["day"])
     for r in rows:
         r["what"] = ", ".join(f"{r[w]}× {label}" for w, label in (("tikety", "tiket"), ("vybery", "sledovaný výběr")) if r[w])
@@ -1822,6 +1973,14 @@ def create_app(database_url: str | None = None) -> Flask:
     app.jinja_env.globals["series_svg"] = _series_svg
     app.jinja_env.globals["pick_extra"] = pickinfo.extra
     app.jinja_env.globals["fcell"] = export_fcell
+    app.add_template_filter(kickoffs.day_time, "ko")
+    app.jinja_env.globals["kt"] = _kt
+    app.jinja_env.globals["cz"] = _cz
+    app.jinja_env.globals["pct"] = _pct
+    app.jinja_env.globals["pkt"] = lambda p: _kt(p.kickoff if p.source != "rucne" else None, p.day)
+    app.jinja_env.globals["curve_svg"] = ticketstats.curve_svg
+    app.jinja_env.globals["bars_svg"] = monthly.bars_svg
+    app.jinja_env.globals["gauge_svg"] = monthly.gauge_svg
     app.secret_key = os.urandom(24)  # jen pro zpravu po presmerovani; po restartu se nic dulezitého neztratí
     valid_tabs = {k for k, *_ in TABS}
 
@@ -1838,6 +1997,11 @@ def create_app(database_url: str | None = None) -> Flask:
         picks = paper.of_profile(all_picks, prof.key)  # rohy a karty zvlast (i vybery puvodniho spolecneho profilu)
         p2 = profile2.load(led)
         done_picks = sorted((p for p in picks if p.result is not None), key=lambda p: p.kickoff)
+        try:  # cas vykopu novych tiketu (z dat bota, bez API); chyba nesmi shodit panel
+            if kickoffs.fill(session, all_picks):
+                session.commit()
+        except Exception:  # noqa: BLE001
+            session.rollback()
         settled = list(session.scalars(select(Ticket).where(Ticket.status != TICKET_OPEN).order_by(Ticket.settled_at.desc()).limit(200)))
         s = led.summary()
         s["test_mode"] = led.test_mode()
@@ -1954,6 +2118,9 @@ def create_app(database_url: str | None = None) -> Flask:
             p3pair=(strategy.paired(all_picks, "profil3", "profil3x")
                     if tab == "sledovani" and prof.key in ("profil3", "profil3x") else None),
             props_split=_props_split(picks) if tab == "sledovani" and prof.props else None,
+            tst=_ticket_stats(session) if tab == "tikety" else None,
+            mrep=_monthly_view(led, all_picks) if tab == "mesic" else None,
+            reports=REPORTS if tab == "mesic" else (),
             rec=metrics.track_record([t.profit_loss for t in reversed(settled) if not t.test],
                                      [t.stake for t in reversed(settled) if not t.test]),
             prec=metrics.track_record([p.profit for p in done_picks], [1.0] * len(done_picks)),
@@ -1982,6 +2149,20 @@ def create_app(database_url: str | None = None) -> Flask:
             if tab == "sledovani" and prof.method == "sim" else [],
             mq_min=30,
         )
+
+    def _ticket_stats(session) -> dict:
+        tickets = list(session.scalars(select(Ticket)))
+        legs: dict[int, list] = {}
+        for leg in session.scalars(select(TicketLeg)):
+            legs.setdefault(leg.ticket_id, []).append(leg)
+        return ticketstats.summary(tickets, legs)
+
+    def _monthly_view(led, all_picks) -> dict:
+        saved = monthly.saved(led)
+        want = request.values.get("m") or ""
+        live = monthly.build(led.s, all_picks, monthly.current_month())
+        rep = saved.get(want) if want in saved else live
+        return {"rep": rep, "saved": sorted(saved, reverse=True), "live": rep is live, "month": rep["month"]}
 
     def _goalie_view(led) -> dict:
         from . import nhl_data
@@ -2408,6 +2589,15 @@ def create_app(database_url: str | None = None) -> Flask:
         msgs = get_flashed_messages()
         with factory() as session:
             return render(session, " · ".join(msgs), tab=request.args.get("tab", "prehled"))
+
+    @app.get("/report/<name>")
+    def report_file(name: str):
+        """Ulozena detailni analyza (HTML soubor v balicku, viz REPORTS)."""
+        if name not in dict(REPORTS):
+            return "Report neexistuje.", 404
+        from importlib.resources import files
+
+        return files("tipsbot").joinpath("reports", name).read_text(encoding="utf-8")
 
     @app.get("/auto/state")
     def auto_state():

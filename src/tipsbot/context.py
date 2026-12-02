@@ -132,6 +132,8 @@ def severity(absences: list[Absence]) -> int:
 
 OPEN_METEO_GEO = "https://geocoding-api.open-meteo.com/v1/search"
 OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
+# API-Football nekdy uvadi mesto stadionu jinak, nez ho zna geokodovani Open-Meteo
+CITY_ALIASES = {"Rio Mayor": "Rio Maior"}  # Casa Pia hraje v Rio Maior
 
 
 def fetch_venue_cities(league: str, season: int, day: str, api_key: str, timeout: int = 20) -> dict[str, str]:
@@ -196,7 +198,7 @@ def football_scale(home_out: int, away_out: int, weather: float, cfg) -> tuple[f
 def fetch_weather(city: str, kickoff_utc, timeout: int = 20, effect: float | None = None):
     """Text o pocasi; s `effect` vrati dvojici (text, nasobek golu)."""
     try:
-        g = requests.get(OPEN_METEO_GEO, params={"name": city, "count": 1}, timeout=timeout).json()
+        g = requests.get(OPEN_METEO_GEO, params={"name": CITY_ALIASES.get(city, city), "count": 1}, timeout=timeout).json()
         if not g.get("results"):
             raise LookupError(f"město nenalezeno v geokódování ({g.get('reason') or 'bez výsledku'})")
         loc = g["results"][0]

@@ -25,3 +25,18 @@ def test_weather_unknown_city_is_explained(monkeypatch, caplog):
     monkeypatch.setattr(context.requests, "get", lambda *a, **k: _R({"generationtime_ms": 0.1}))
     assert context.fetch_weather("Rio Mayor", datetime(2026, 12, 3, 20)) is None
     assert "město nenalezeno" in caplog.text
+
+
+def test_city_alias_used_for_geocoding(monkeypatch):
+    asked = []
+
+    def get(url, params=None, **k):
+        asked.append(params.get("name"))
+        if "geocoding" in url:
+            return _R({"results": [{"latitude": 39.3, "longitude": -8.9}]})
+        return _R({"hourly": {"time": ["2026-12-03T20:00"], "temperature_2m": [9], "precipitation": [0],
+                              "precipitation_probability": [5], "wind_speed_10m": [10]}})
+
+    monkeypatch.setattr(context.requests, "get", get)
+    assert context.fetch_weather("Rio Mayor", datetime(2026, 12, 3, 20)).startswith("9 °C")
+    assert asked[0] == "Rio Maior"

@@ -57,6 +57,9 @@ class Profile2Config:
     blend_weight: float = 0.5  # scenar B: podil modelu ve smesi model/trh (zbytek trh)
     corr_warn: float = 0.30  # korelace vyhry dvou sazek nad touto hranici => nekombinovat
     suspicious_ev: float = 0.25  # EV nad touto hranici => nejspis chyba v zadani kurzu
+    # 2.12.2026: under 3,5 golu se nedoporucuje – pravidlo „nejrozumnejsi sazka“ ho volilo za nizky kurz a ve
+    # Sledovani prodelal 17 sazek −7,25 j. (−43 %, 95% interval cely pod nulou); over ve stejnem profilu +5,2 j.
+    excluded: tuple[tuple[str, str], ...] = (("OU_3.5", "under"),)
 
 
 P2 = Profile2Config()
@@ -733,7 +736,8 @@ def analyse(
         if o.verdict == "suspicious":
             notes.append(f"{o.label} @ {o.odds:.2f}: EV {o.worst_ev:+.0%} je podezřele vysoké – zkontroluj kurz a trh.")
 
-    usable = [o for o in offers if o.verdict == "robust" and cfg.min_odds <= o.odds <= cfg.max_odds]
+    usable = [o for o in offers if o.verdict == "robust" and cfg.min_odds <= o.odds <= cfg.max_odds
+              and (o.market, o.selection) not in cfg.excluded]
     picks: list[Pick] = []
     safe = [o for o in usable if o.worst_loss <= cfg.safe_max_loss]
     if safe:

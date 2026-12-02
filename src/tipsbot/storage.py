@@ -110,6 +110,8 @@ class TicketLeg(Base):
     status: Mapped[str] = mapped_column(String, default=TICKET_OPEN, index=True)
     score: Mapped[str] = mapped_column(String, default="")
     kickoff: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # UTC, viz kickoffs.fill
+    # ferovy kurz z posledniho skenu pred vykopem (pipeline.update_closing); CLV tiketu = kurz / soucin noh - 1
+    closing_odds: Mapped[float | None] = mapped_column(Float, nullable=True)
 
 
 class BankrollEntry(Base):
@@ -257,7 +259,7 @@ def make_session_factory(database_url: str | None = None) -> sessionmaker[Sessio
 
 # sloupce pridane do existujicich tabulek (create_all je do starsi databaze neprida): (tabulka, sloupec, definice)
 NEW_COLUMNS = (("tickets", "test", "BOOLEAN NOT NULL DEFAULT 0"), ("tickets", "kickoff", "DATETIME"),
-               ("ticket_legs", "kickoff", "DATETIME"))
+               ("ticket_legs", "kickoff", "DATETIME"), ("ticket_legs", "closing_odds", "FLOAT"))
 
 
 def _add_columns(engine) -> None:

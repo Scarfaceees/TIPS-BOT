@@ -85,7 +85,8 @@ def test_wales_portugal_reproduces_conversation():
     assert 3.0 < total_market < 3.6  # trh ceka zhruba 3,3 golu
     picks = {p.role: p.offer for p in a.picks}
     assert picks["safe"].key == "OU_4.0:under" and picks["safe"].worst_loss < 0.25
-    assert picks["high_prob"].key == "OU_3.5:under" and picks["high_prob"].odds >= 1.5
+    # under 3,5 byl drive „kurz 1,5+ s vysokou sanci“; od 2.12.2026 se nedoporucuje (P2.excluded) – rozbor ho dal hodnoti
+    assert "high_prob" not in picks and any(o.key == "OU_3.5:under" for o in a.offers)
     assert picks["value"].key == "OU_2.5:under"
     for o in picks.values():
         assert o.ev[0] > 0 and o.ev[1] > 0  # robustni v A i B
@@ -123,10 +124,10 @@ def test_save_and_track(tmp_path):
     p2.save(led, a)  # stejny zapas se prepise
     loaded = p2.load(led)
     assert len(loaded) == 1 and loaded[0].picks[0].offer.key == a.picks[0].offer.key
-    assert p2.track_picks(led, loaded[0], datetime(2026, 11, 17)) == 3
+    assert p2.track_picks(led, loaded[0], datetime(2026, 11, 17)) == 2
     assert p2.track_picks(led, loaded[0], datetime(2026, 11, 17)) == 0  # uz sledovano
     picks = [p for p in paper.load(led) if p.profile == "profil2"]
-    assert {p.market for p in picks} == {"OU_4.0", "OU_3.5", "OU_2.5"}
+    assert {p.market for p in picks} == {"OU_4.0", "OU_2.5"}  # under 3,5 se od 2.12.2026 nedoporucuje
     assert all(0 < p.p_model < 1 for p in picks)
     p2.remove(led, "Wales - Portugalsko", "2026-11-17")
     assert p2.load(led) == []
@@ -149,7 +150,7 @@ def test_web_tab(tmp_path):
     html = r.get_data(as_text=True)
     assert r.status_code == 200 and "Nejrozumnější sázka" in html and "méně než 4,0 gólu" in html
     r = client.post("/profil2/track", data={"match": "Wales - Portugalsko", "day": "2026-11-17", "tab": "profil2"})
-    assert "Do sledování přidáno: 3" in r.get_data(as_text=True)
+    assert "Do sledování přidáno: 2" in r.get_data(as_text=True)
     assert client.post("/profil2", data={**form, "odds": "", "lam_h": ""}).status_code == 400
 
 

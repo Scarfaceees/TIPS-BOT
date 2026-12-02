@@ -26,7 +26,7 @@ from . import models as M
 from . import odds as O
 from .analysis import MatchAnalysis
 from .config import MODEL_VERSION, Profil4Config
-from .decision import APPROVED, BEST
+from .decision import APPROVED, BEST, WATCH
 from .provider import VOID_STATUSES, DataProvider, Fixture
 from .store import Store, iso, parse_dt
 
@@ -64,6 +64,19 @@ def record(store: Store, an: MatchAnalysis, cfg: Profil4Config) -> int:
             chosen.setdefault(c.key, c)
     if an.selection.best_available:
         chosen.setdefault(an.selection.best_available.key, an.selection.best_available)
+    # limit schvalenych sazek na zapas plati i napric skeny: drive schvalena jina sazka na tentyz zapas ma prednost
+    earlier = {(r["market"], r["selection"]) for r in store.query(
+        "SELECT DISTINCT market, selection FROM tips WHERE fixture_id=? AND decision=?", (fx.id, APPROVED))}
+    taken = len(earlier)
+    for c in sorted(an.selection.approved, key=lambda c: -c.ev_c):
+        if (c.market, c.selection) in earlier:
+            continue
+        if taken >= cfg.decision.max_approved_per_match:
+            c.decision = WATCH
+            c.reasons = ["na tento zápas už je dřív schválená jiná sázka "
+                         f"(nejvýš {cfg.decision.max_approved_per_match} na zápas)"] + c.reasons
+        else:
+            taken += 1
     n = 0
     for c in chosen.values():
         decision = c.decision if c is not an.selection.best_available or c.decision == APPROVED else f"{BEST} ({c.decision})"

@@ -170,7 +170,23 @@ class Selection:
     explanation: str
 
 
+PER_MATCH = "jiná schválená sázka na tentýž zápas má vyšší EV"
+
+
+def limit_per_match(cands: list[Candidate], cfg: DecisionConfig) -> None:
+    """Nejvys cfg.max_approved_per_match schvalenych sazek na zapas (nejvyssi EV modelu C); ostatni se zmeni
+    na WATCH s duvodem. Sazky na tentyz zapas stoji na stejnem prubehu, takze by jen nasobily jednu chybu."""
+    by_match: dict[int, list[Candidate]] = {}
+    for c in cands:
+        if c.decision == APPROVED:
+            by_match.setdefault(c.fixture_id, []).append(c)
+    for group in by_match.values():
+        for c in sorted(group, key=lambda c: -c.ev_c)[cfg.max_approved_per_match:]:
+            c.decision, c.reasons = WATCH, [f"{PER_MATCH} (nejvýš {cfg.max_approved_per_match} na zápas)"] + c.reasons
+
+
 def select(cands: list[Candidate], cfg: DecisionConfig) -> Selection:
+    limit_per_match(cands, cfg)
     approved = sorted([c for c in cands if c.decision == APPROVED], key=rank_key)
     watch = sorted([c for c in cands if c.decision == WATCH], key=rank_key)
     # maximum value jen ze schvalenych nebo sledovanych sazek v pasmu kurzu, jejichz vypocet a sparovani kurzu

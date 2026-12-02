@@ -140,7 +140,13 @@ class DecisionConfig:
     data_quality_min: float = 0.60
     max_model_gap: float = 0.10  # model A a trh B se nesmi rozchazet vic (absolutne)
     min_odds: float = 1.20
-    max_odds: float = 5.00
+    # 2.12.2026: kurz 5,00 uz neni schvalitelny – 6 schvalenych sazek s kurzem 5,0 (20.–29. 11.) prohralo vsech 6;
+    # bez nich 179 sazek +21,7 j. misto 185 a +15,7 j. (prepocet na historii, schvaleno uzivatelem)
+    max_odds: float = 4.99
+    # 2.12.2026: nejvys 1 schvalena sazka na zapas (ta s nejvyssim EV modelu C); dalsi sazky na tentyz zapas stoji
+    # na stejnem prubehu a jen nasobi jednu chybu odhadu (37 zapasu melo 2–7 schvalenych). Prepocet na historii:
+    # 109 sazek, +18,3 j., ROI +16,8 %, CLV +5,1 % misto 185 / +15,7 j. / +8,5 % / +4,0 %
+    max_approved_per_match: int = 1
     value_min_odds: float = 1.50  # kategorie B – Value tip
     sensible_min_odds: float = 1.25  # kategorie A – nejrozumnejsi tip
     # kategorie A musi byt opravdu rozumna sazka: aspon 45% sance na vyhru (vraceni vkladu napul) a kurz do 2,30;

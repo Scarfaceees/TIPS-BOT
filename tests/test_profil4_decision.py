@@ -96,6 +96,7 @@ def test_category_a_needs_real_chance_and_c_never_shows_no_bet():
     sel = D.select([long, outsider], CFG)
     assert sel.categories[D.CAT_A] is None and sel.categories[D.CAT_C] is long and sel.categories[D.CAT_B] is long
     fav = D.decide(cand(odds=1.80, ev_c=0.04, ev_d=0.01, rob=80), CFG)  # p_win 53 %
+    fav.fixture_id = 2  # jiny zapas: na jeden zapas se od 2.12.2026 schvaluje nejvys 1 sazka (vyssi EV)
     assert D.select([long, outsider, fav], CFG).categories[D.CAT_A] is fav
 
 

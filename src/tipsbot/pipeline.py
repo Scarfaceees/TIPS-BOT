@@ -468,20 +468,71 @@ def scan_league(
 
 
 def update_closing(ledger: Ledger, cands_by_match: dict[str, list[Candidate]]) -> int:
-    """Otevrenym tiketum zapasu, ktere se jeste nehrají, zapise aktualni ferovy kurz jako zaviraci (CLV).
-
-    Zapasy po vykopu uz ve skenu nejsou, takze posledni zapis pred vykopem zustane zaviraci linii.
-    """
+    """Zapise aktualni ferovy kurz (1 / p trhu) jako zaviraci: otevrenym tiketum (i noham AKU), vyberum Sledovani
+    a nohám kombi tiketu. Zapasy po vykopu uz ve skenu nejsou, takze posledni zapis pred vykopem zustane zaviraci
+    linii. CLV = vsazeny kurz / zaviraci - 1 (u Sledovani jako podil v meta["clv"], u tiketu v procentech).
+    Od 2.12.2026 i Sledovani a AKU tikety – driv mely CLV jen jednoduche tikety, ktere se skoro nepouzivaji."""
     from sqlalchemy import select
 
-    from .storage import TICKET_OPEN, Ticket
+    from .kickoffs import _sides
+    from .storage import COMBO, TICKET_OPEN, Ticket, TicketLeg
+
+    def fair(cands, market, selection) -> float | None:
+        c = next((c for c in cands if c.market == market and c.selection == selection), None)
+        return 1.0 / c.p_market if c is not None and c.p_market > 0 else None
+
+    def by_name(name: str, day) -> list[Candidate]:
+        sides = _sides(name)
+        if sides is None:
+            return []
+        for cands in cands_by_match.values():
+            c0 = cands[0] if cands else None
+            if c0 is None or abs((c0.kickoff.date() - day).days) > 1:
+                continue
+            cs = _sides(c0.match_name)
+            if cs and match_team(sides[0], [cs[0]]) and match_team(sides[1], [cs[1]]):
+                return cands
+        return []
 
     n = 0
     for t in ledger.s.scalars(select(Ticket).where(Ticket.status == TICKET_OPEN)):
-        cand = next((c for c in cands_by_match.get(t.match_id, []) if c.market == t.market and c.selection == t.selection), None)
-        if cand is not None and cand.p_market > 0:
-            ledger.set_closing(t, 1.0 / cand.p_market)
+        if t.market != COMBO:
+            f = fair(cands_by_match.get(t.match_id, []), t.market, t.selection)
+            if f:
+                ledger.set_closing(t, f)
+                n += 1
+            continue
+        legs = list(ledger.s.scalars(select(TicketLeg).where(TicketLeg.ticket_id == t.id)))
+        for lg in legs:
+            f = fair(by_name(lg.match_name, lg.match_day), lg.market, lg.selection)
+            if f:
+                lg.closing_odds = f
+                n += 1
+        if legs and all(lg.closing_odds for lg in legs):
+            ledger.set_closing(t, float(np.prod([lg.closing_odds for lg in legs])))
+
+    picks = paper.load(ledger)
+    changed = False
+    for p in picks:
+        if p.result is not None:
+            continue
+        if p.legs:  # kombi: zaviraci kurz kazde nohy, CLV tiketu az maji vsechny
+            for x in p.legs:
+                f = fair(by_name(x["name"], date.fromisoformat(x["day"])), x["market"], x["selection"])
+                if f:
+                    x["closing_odds"] = round(f, 4)
+                    changed = True
+            if all(x.get("closing_odds") for x in p.legs):
+                close = float(np.prod([x["closing_odds"] for x in p.legs]))
+                p.meta = {**(p.meta or {}), "closing_odds": round(close, 4), "clv": round(p.odds / close - 1.0, 4)}
+            continue
+        f = fair(cands_by_match.get(p.match_id, []), p.market, p.selection)
+        if f:
+            p.meta = {**(p.meta or {}), "closing_odds": round(f, 4), "clv": round(p.odds / f - 1.0, 4)}
+            changed = True
             n += 1
+    if changed:
+        paper.save(ledger, picks)
     return n
 
 

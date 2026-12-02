@@ -35,6 +35,10 @@ WITHDRAWN = "návrh stažen před výkopem"
 TARGET = "cílová noha: kurz = minimální, ověř u kanceláře"
 REC = "doporučený tiket (nejlepší)"
 Z95 = 1.96
+# 2.12.2026: stejny zapas nejvys ve 3 zapsanych tiketech – drive byl jeden zapas az v desitkach tiketu (FC Porto –
+# Sporting), takze jeden spatny vysledek shodil 25 tiketu. Prepocet na historii: 122 tiketu, +34,3 j., ROI +28 %
+# (95 %: +8 az +48 %) misto 300 / +72,1 j. / +24 %. Prehled navrhuje dal stejne, omezuje se jen zapis do Sledovani.
+MAX_TICKETS_PER_MATCH = 3
 ODDS_TOL = 0.01  # kurz tiketu je zaokrouhleny soucin kurzu noh (relativni tolerance)
 _FACTOR = {"won": None, "half_won": None, "void": 1.0, "half_lost": 0.5, "lost": 0.0}
 
@@ -239,6 +243,10 @@ def record(ledger, combos, now: datetime, leagues: dict[str, str] | None = None)
     picks = paper.load(ledger)
     mine = {p.id: p for p in picks if p.profile == PROFILE}
     seen, n = set(), 0
+    used: dict[tuple, int] = {}  # kolik zapsanych tiketu uz ma zapas
+    for p in mine.values():
+        for k in {_match(x) for x in p.legs}:
+            used[k] = used.get(k, 0) + 1
     for rank, c in enumerate(combos):
         legs = _legs(c, now)
         for x in legs:
@@ -258,6 +266,11 @@ def record(ledger, combos, now: datetime, leagues: dict[str, str] | None = None)
                 old.legs, old.odds, old.p_model, old.detail = legs, round(c.odds, 2), round(c.prob, 4), _detail(legs)
                 old.flags = sorted(set(flags) | ({REC} & set(old.flags)))
             continue
+        keys = {_match(x) for x in legs}
+        if any(used.get(k, 0) >= MAX_TICKETS_PER_MATCH for k in keys):
+            continue  # zapas uz je v MAX_TICKETS_PER_MATCH tiketech
+        for k in keys:
+            used[k] = used.get(k, 0) + 1
         for x in legs:
             x["first_odds"] = x["odds"]
         picks.append(paper.Pick(

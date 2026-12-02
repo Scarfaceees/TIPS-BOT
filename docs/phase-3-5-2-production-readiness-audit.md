@@ -440,3 +440,34 @@ Automat stihl první průchod ještě v okně, takže snímky už existují:
 - **Konzistence kombi vs. sledování:** 97 unikátních vyhodnocených kombi nohou, uvnitř kombi žádný rozpor; s `p5_candidates` šla porovnat jen 1 noha (kombi používá vlastní cílové trhy) – ta souhlasí. Širší srovnání **NEOVĚŘENO**; nepřímo ho pokrývá interní kontrola dat panelu.
 - **NEOVĚŘENO:** logy před 29. 11. 05:18 UTC (přenasazení), audit profilu 4 pro dnešní vyhodnocení (poslední běh je z 28. 11. 16:30 UTC), ověřené kurzy kombi (plně ověřených tiketů 0).
 - **Závěr:** vše v pořádku, bez chyb, nic neopravováno ani neměněno.
+
+### Dodatečné ověření 2. 12. 2026 12:46 UTC (jen čtení)
+
+Doběhly kontroly, které 28. 11. zůstaly neověřené (kroky 7–8 kapitoly 10). Mezitím proběhla další dvě nasazení, takže produkce už na `bc859de` neběží:
+
+- Kontejnery běží na image `b2fd0578d164`, `TIPSBOT_CODE_REV` = `d43e01cebc278692639c4cf15d962389f282e839` v obou, `RestartCount 0`, `running` od 30. 11. 00:54 UTC. Panel HTTP 200.
+- `nhl_snapshots.code_rev` dokumentuje celou řadu: `bc859de` 13 snímků (28. 11. 07:20), `9051e44` 10 snímků (29. 11. 06:10–18:28), `d43e01c` 18 snímků (30. 11. 02:41 – 2. 12. 06:05). **Žádný snímek nemá `unknown`** – F2 drží i po dalších nasazeních.
+
+**Nové tipy a predikce vznikají jako dřív – OVĚŘENO.** Proti záloze z 28. 11.:
+
+| tabulka | 28. 11. | 2. 12. | rozdíl |
+|---|---|---|---|
+| `tips` | 750 | 932 | +182 |
+| `predictions` | 80 533 | 89 991 | +9 458 |
+| `forecasts` | 342 | 424 | +82 |
+| `odds_quotes` | 259 627 | 337 700 | +78 073 |
+
+Nové tipy podle dne a verdiktu: 28. 11. 8× WATCH; 29. 11. 22 `APPROVED BET`, 23 WATCH-best, 28 WATCH, 2 NO BET; 30. 11. 9 `APPROVED BET`; 1. 12. 12 `APPROVED BET`; 2. 12. 13 `APPROVED BET`. Nejnovější tip 2. 12. 12:10:50 (NHL `OU_6.5 over`, `p4-1.0.0`).
+
+**První vyhodnocení výsledků – OVĚŘENO.** `nhl_results` 30 řádků, `nhl_result_corrections` 0 (žádná oprava nebyla potřeba).
+- První záznam 29. 11. 01:17:47 pro `fixture_id 2026020415` (Vegas Golden Knights – Montréal Canadiens 6:2 REG) – to je **snímek č. 1 z průchodu pod `bc859de`**, takže řetěz snímek → měření → výsledek je doložený end-to-end.
+- Zdroj u všech 30 řádků `NHL API (nhl_settle)`. Typy konce: REG 23, OT 5, SO 2; `reg_h`/`reg_a` se u OT/SO liší od `final_h`/`final_a` (např. `2026020444` final 4:3, regulace 3:3, `SO`).
+- Vazba snímek → výsledek: `bc859de` 13/13, `9051e44` 10/10, `d43e01c` 15/18 (3 dnešní zápasy ještě nedohrály).
+
+**Ostatní kontroly**
+- `tipsbot.db` `odds_api_calls`: 129 řádků (28. 11. bylo 40), jen běžný rozvrh – `refresh_league`, `nhl_clv`, `foreign_clv`, `foreign_events`, `scores`. Nejnovější 2. 12. 06:03:54, NHL `refresh_league`, HTTP 200, `remaining 476`.
+- `docker logs --since 24h` obou kontejnerů: **0 výskytů** „selhalo“, „Traceback“ i „database is locked“.
+- Panel Kombi (`?tab=sledovani&profile=kombi`): HTTP 200, „Vyhodnocení kombi“, **„kontrola dat OK“** (320 tiketů). Všechny tikety po 1 j.: 299 tiketů z 122 nezávislých zápasů, ROI +24,1 % (−3 až +51 %); doporučený tiket 71 tiketů / 72 zápasů, ROI +40,2 % (+5 až +76 %); sázky jednotlivě 132 sázek, vyšlo 69 % (kurzy čekaly 66 %), ROI jako single +4,0 % (−8 až +16 %), čeká 12, vráceno 3. Skutečně vsazené AKU tikety: 12, vyhodnoceno 12, ROI +46,3 %.
+- Trvá P2-5 (oprava výsledku jen v Pythonu) – `nhl_result_corrections` je prázdná, takže cesta oprav zatím nebyla v produkci použita.
+
+**Kapitola 10 je tím uzavřená:** všechny kontroly kroků 7–8 proběhly, rollback nebyl nikdy potřeba. Záloha `backups/predM2-20261128-0704` a tag `tipsbot-local:rollback-e7e2a85` zůstávají k dispozici.

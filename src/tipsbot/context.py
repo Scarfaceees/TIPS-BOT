@@ -197,12 +197,20 @@ def fetch_weather(city: str, kickoff_utc, timeout: int = 20, effect: float | Non
     """Text o pocasi; s `effect` vrati dvojici (text, nasobek golu)."""
     try:
         g = requests.get(OPEN_METEO_GEO, params={"name": city, "count": 1}, timeout=timeout).json()
+        if not g.get("results"):
+            raise LookupError(f"město nenalezeno v geokódování ({g.get('reason') or 'bez výsledku'})")
         loc = g["results"][0]
         day = kickoff_utc.strftime("%Y-%m-%d")
-        w = requests.get(OPEN_METEO, params={
+        r = requests.get(OPEN_METEO, params={
             "latitude": loc["latitude"], "longitude": loc["longitude"], "timezone": "UTC",
             "hourly": "temperature_2m,precipitation,precipitation_probability,wind_speed_10m",
-            "start_date": day, "end_date": day}, timeout=timeout).json()
+            "start_date": day, "end_date": day}, timeout=timeout)
+        try:
+            w = r.json()
+        except ValueError:
+            w = {}
+        if "hourly" not in w:  # Open-Meteo vraci {"error": true, "reason": ...} – do logu skutecny duvod
+            raise RuntimeError(f"Open-Meteo HTTP {r.status_code}: {w.get('reason') or r.text[:120]}")
         hour = kickoff_utc.strftime("%Y-%m-%dT%H:00")
         text = describe_weather(w["hourly"], hour)
         return text if effect is None else (text, weather_scale(w["hourly"], hour, effect))

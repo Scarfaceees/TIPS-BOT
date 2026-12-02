@@ -59,12 +59,36 @@ def fit(matches: pd.DataFrame, as_of, xi: float, history_seasons: int, model: st
     return m
 
 
+def _predict(model, home: str, away: str, neutral: bool):
+    """Predikce; u Dixon-Coles s vyraznym favoritem da korekce rho zaporne pravdepodobnosti malych skore
+    (1 + lambda*rho < 0) a knihovna zapas odmitne. Pak se zaporna policka nastavi na 0 a mrizka se znormalizuje
+    (stejne to dela penaltyblog u goal_expectancy)."""
+    try:
+        return model.predict(home, away, neutral_venue=neutral)
+    except ValueError as e:
+        if "negative" not in str(e) or not hasattr(model, "_compute_probabilities"):
+            raise
+    import numpy as np
+    from penaltyblog.models.football_probability_grid import FootballProbabilityGrid
+
+    from penaltyblog.models.probabilities import compute_dixon_coles_probabilities
+
+    hi, ai = model._predict(home, away)
+    p, n, size = model._params, model.n_teams, 15
+    matrix = np.empty(size * size, dtype=np.float64)
+    lh, la = np.empty(1, dtype=np.float64), np.empty(1, dtype=np.float64)
+    compute_dixon_coles_probabilities(float(p[hi]), float(p[ai]), float(p[hi + n]), float(p[ai + n]),
+                                      0.0 if neutral else float(p[-2]), float(p[-1]), size, matrix, lh, la)
+    matrix = np.clip(matrix.reshape(size, size), 0.0, None)
+    return FootballProbabilityGrid(matrix, float(lh.item()), float(la.item()), normalize=True)
+
+
 def probabilities(model, home: str, away: str, neutral: bool = False) -> dict[str, float] | None:
     """Pravdepodobnosti hlavnich trhu ve stejnych klicich jako nas model."""
     if model is None or home not in model.known_teams or away not in model.known_teams:
         return None
     try:
-        g = model.predict(home, away, neutral_venue=neutral)
+        g = _predict(model, home, away, neutral)
     except Exception as e:  # noqa: BLE001
         log.warning("druhy model %s - %s: %s", home, away, e)
         return None

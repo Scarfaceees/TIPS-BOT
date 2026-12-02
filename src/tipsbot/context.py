@@ -7,6 +7,8 @@ Vsechny funkce jsou tolerantni k chybam - kdyz zdroj neodpovi, vrati se prazdny 
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from dataclasses import dataclass
 
 import requests
@@ -231,12 +233,38 @@ def parse_news_rss(xml_text: str, limit: int = 3) -> list[str]:
     return [(i.findtext("title") or "").strip() for i in items[:limit] if i.findtext("title")]
 
 
+NEWS_TTL = 3 * 3600  # stejny dotaz se v ramci 3 h nestahuje znovu (sken, rozbor tymu i Profil 4 se ptaji opakovane)
+NEWS_GAP = 1.5  # s mezi dotazy – Google News pri davce dotazu vraci 429
+NEWS_COOLDOWN = 30 * 60  # po 429 se novinky 30 min nestahuji vubec
+_news_lock = threading.Lock()
+_news_cache: dict[tuple[str, str], tuple[float, list[str]]] = {}
+_news_state = {"last": 0.0, "blocked_until": 0.0}
+
+
 def fetch_news(team: str, extra: str = "injury lineup", timeout: int = 20) -> list[str]:
     """Nejnovejsi titulky o tymu (zraneni, sestava). Jen k orientaci - model je nezapocitava."""
-    try:
-        r = requests.get("https://news.google.com/rss/search", params={"q": f"{team} {extra} when:2d", "hl": "en"}, timeout=timeout)
-        r.raise_for_status()
-        return parse_news_rss(r.text)
-    except Exception as e:  # noqa: BLE001
-        log.warning("Novinky pro %s nejsou dostupne: %s", team, e)
-        return []
+    key = (team, extra)
+    with _news_lock:  # zamek i kvuli rozestupu dotazu (automat a Profil 4 bezi ve vlaknech)
+        now = time.monotonic()
+        hit = _news_cache.get(key)
+        if hit and now - hit[0] < NEWS_TTL:
+            return hit[1]
+        if now < _news_state["blocked_until"]:
+            return hit[1] if hit else []
+        time.sleep(max(0.0, _news_state["last"] + NEWS_GAP - now))
+        try:
+            r = requests.get("https://news.google.com/rss/search", params={"q": f"{team} {extra} when:2d", "hl": "en"},
+                             timeout=timeout)
+            _news_state["last"] = time.monotonic()
+            if r.status_code == 429:
+                _news_state["blocked_until"] = _news_state["last"] + NEWS_COOLDOWN
+                log.warning("Google News omezil dotazy (429) – novinky se %d min nestahují", NEWS_COOLDOWN // 60)
+                return hit[1] if hit else []
+            r.raise_for_status()
+            titles = parse_news_rss(r.text)
+        except Exception as e:  # noqa: BLE001
+            _news_state["last"] = time.monotonic()
+            log.warning("Novinky pro %s nejsou dostupne: %s", team, e)
+            return hit[1] if hit else []
+        _news_cache[key] = (_news_state["last"], titles)
+        return titles

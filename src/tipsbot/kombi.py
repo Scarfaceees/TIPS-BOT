@@ -263,6 +263,8 @@ def record(ledger, combos, now: datetime, leagues: dict[str, str] | None = None)
                 prev = {_leg_key(x): x for x in old.legs}
                 for x in legs:  # prvni kurz nohy zustava (zmena kurzu pred vykopem = jina cena nez pri navrhu)
                     x["first_odds"] = prev.get(_leg_key(x), {}).get("first_odds", prev.get(_leg_key(x), {}).get("odds", x["odds"]))
+                    # ulozene kurzy kancelari (kombiprices) se novym navrhem neztrati
+                    x.update({k: v for k, v in prev.get(_leg_key(x), {}).items() if k.startswith("book_")})
                 old.legs, old.odds, old.p_model, old.detail = legs, round(c.odds, 2), round(c.prob, 4), _detail(legs)
                 old.flags = sorted(set(flags) | ({REC} & set(old.flags)))
             continue

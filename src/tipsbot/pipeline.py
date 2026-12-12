@@ -455,6 +455,13 @@ def scan_league(
         kombi.record_current(ledger, now)
     except Exception as e:  # noqa: BLE001 - sledovani kombi nesmi shodit sken
         log.warning("sledovani kombi tiketu selhalo: %s", e)
+    if live:
+        try:  # skutecne kurzy kancelari ke kombi noham (jen evidence, s vlastnim omezenim dotazu)
+            from . import kombiprices
+
+            kombiprices.capture(ledger, now)
+        except Exception as e:  # noqa: BLE001 - kurzy kancelari nesmi shodit sken
+            log.warning("kurzy kancelari ke kombi noham selhaly: %s", e)
     try:  # ke kazdemu vyberu ve Sledovani rozbor: proc ho profil vybral + rozbor zapasu
         from . import pickinfo
 

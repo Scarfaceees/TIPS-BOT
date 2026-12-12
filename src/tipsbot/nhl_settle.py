@@ -211,7 +211,9 @@ def settle_tickets(ledger, now: datetime, fetch=fetch_scores) -> list[str]:
         res = grade(market, sel, g)
         score = f"{g['final'][0]}:{g['final'][1]}" + ("" if g["end"] == "REG" else f" ({g['end']}, po 60 min {g['reg'][0]}:{g['reg'][1]})")
         if res is None:
-            notes.append(f"Tiket {t.id} ({t.match_name} {score}, {t.market}:{t.selection}): trh neumím vyhodnotit, udělej to ručně")
+            if ledger.first_notice(f"manual_ticket:{t.id}"):
+                notes.append(f"Tiket {t.id} ({t.match_name} {score}, {t.market}:{t.selection}): trh neumím vyhodnotit, "
+                             "udělej to ručně")
             continue
         ledger.settle_ticket(t.id, res, fair_closing_odds=t.closing_odds)
         notes.append(f"Tiket {t.id}: {t.match_name} {score} -> {res}")
@@ -223,7 +225,8 @@ def settle_tickets(ledger, now: datetime, fetch=fetch_scores) -> list[str]:
         res = grade(market, sel, g)
         score = f"{g['final'][0]}:{g['final'][1]}" + ("" if g["end"] == "REG" else f" ({g['end']}, po 60 min {g['reg'][0]}:{g['reg'][1]})")
         if res is None:
-            notes.append(f"Tiket AKU {x.ticket_id} – {x.match_name} {score}: trh neumím vyhodnotit, udělej to ručně")
+            if ledger.first_notice(f"manual_leg:{x.id}"):
+                notes.append(f"Tiket AKU {x.ticket_id} – {x.match_name} {score}: trh neumím vyhodnotit, udělej to ručně")
             continue
         t = ledger.settle_leg(x.id, res, score)
         notes.append(f"Tiket AKU {x.ticket_id}: {x.match_name} {score} -> {res}"

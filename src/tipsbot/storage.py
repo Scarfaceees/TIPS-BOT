@@ -308,6 +308,14 @@ class Ledger:
         else:
             self.s.add(State(key=key, value=value))
 
+    def first_notice(self, key: str) -> bool:
+        """True jen poprve pro dany klic: opakovane upozorneni (napr. tiket k rucnimu vyhodnoceni) se pak uz
+        pri kazdem behu automatu nevypisuje znovu."""
+        if self._get(f"notice:{key}", ""):
+            return False
+        self._set(f"notice:{key}", "1")
+        return True
+
     def api_key(self) -> str:
         """Klic kurzoveho API: z nastaveni v panelu, jinak z promenne prostredi."""
         return self._get("odds_api_key", "") or SETTINGS.odds_api.api_key

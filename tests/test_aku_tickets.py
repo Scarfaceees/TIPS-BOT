@@ -246,3 +246,14 @@ def test_panel_records_test_ticket(tmp_path):
                follow_redirects=True)
     html = r.get_data(as_text=True)
     assert "testovací, mimo bankroll" in html and "TEST – mimo bankroll" in html
+
+
+def test_manual_market_notice_only_once(led):
+    """Tiket s trhem, ktery bot neumi (napr. 1. polocas), se hlasi k rucnimu vyhodnoceni jen poprve, ne v kazdem behu."""
+    t = led.add_combo_ticket(bookmaker="tipsport", odds=1.45, stake=50, legs=[
+        _leg("Hull City - Brighton", "JINY", "1. poločas více než 0,5 gólu", 1.23),
+        _leg("Liverpool - Manchester United", "OU_4.5", "under", 1.18)])
+    df = _df([("Hull City", "Brighton", 1, 1)])
+    first = settle_open_tickets(led, df)
+    assert len(first) == 1 and "ručně" in first[0]
+    assert settle_open_tickets(led, df) == [] and t.status == "open"

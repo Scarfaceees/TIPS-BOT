@@ -194,8 +194,9 @@ def settle_open_tickets(ledger, df: pd.DataFrame) -> list[str]:
             continue
         score, outcome = got
         if outcome is None:
-            notes.append(f"Tiket {leg.ticket_id} – {leg.match_name} ({leg.market}:{leg.selection}): trh neumím vyhodnotit, "
-                         "udělej to ručně")
+            if ledger.first_notice(f"manual_leg:{leg.id}"):
+                notes.append(f"Tiket {leg.ticket_id} – {leg.match_name} ({leg.market}:{leg.selection}): trh neumím "
+                             "vyhodnotit, udělej to ručně")
             continue
         t = ledger.settle_leg(leg.id, outcome, score)
         notes.append(f"Tiket AKU {leg.ticket_id}: {leg.match_name} {score} -> {outcome}"
@@ -206,7 +207,9 @@ def settle_open_tickets(ledger, df: pd.DataFrame) -> list[str]:
             continue
         score, outcome = got
         if outcome is None:
-            notes.append(f"Tiket {t.id} ({t.match_name}, {t.market}:{t.selection}): trh neumím vyhodnotit, udělej to ručně")
+            if ledger.first_notice(f"manual_ticket:{t.id}"):
+                notes.append(f"Tiket {t.id} ({t.match_name}, {t.market}:{t.selection}): trh neumím vyhodnotit, "
+                             "udělej to ručně")
             continue
         ledger.settle_ticket(t.id, outcome, fair_closing_odds=t.closing_odds)
         notes.append(f"Tiket {t.id}: {t.match_name} {score} -> {outcome}")

@@ -63,6 +63,15 @@ def prices(odds_response: list[dict], bet: str, value: str) -> dict[str, float]:
     return out
 
 
+def book_median(x: dict) -> float | None:
+    """Median nabidky kancelari u nohy (posledni snimek), None bez kurzu."""
+    v = sorted((x.get("book_odds") or {}).values())
+    if not v:
+        return None
+    m = len(v) // 2
+    return round(v[m] if len(v) % 2 else (v[m - 1] + v[m]) / 2, 2)
+
+
 def find_fixture(name: str, fixtures: list[dict]) -> dict | None:
     """Zapas z /fixtures?date= podle nazvu „Domaci - Hoste“: oba tymy, nebo jeden a zacatek nazvu druheho."""
     if " - " not in name:

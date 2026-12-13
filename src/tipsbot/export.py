@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from . import kombi, paper
+from . import kombi, kombiprices, paper
 from .storage import BankrollEntry, Ledger, Ticket, utcnow
 
 WIN, LOSS, PUSH, INVALID, PENDING = "výhra", "prohra", "vráceno", "neplatné", "čeká"
@@ -621,10 +621,17 @@ def _phase321_sheets(d, sheet, table, F, FB) -> None:
                           x.get("verified_book") or None, x.get("verified_at") or None,
                           {True: "ano", False: "ne"}.get(x.get("available")), x.get("price_source") or
                           (kombi.SRC_TARGET if x.get("target") else kombi.SRC_API + " (starší záznam)"),
-                          kombi.leg_price(x), kombi.price_class(p), RESULT_CZ.get(x["result"], x["result"])])
+                          kombi.leg_price(x), kombi.price_class(p), RESULT_CZ.get(x["result"], x["result"]),
+                          x.get("book_best"), x.get("book_best_book") or None, kombiprices.book_median(x),
+                          len(x.get("book_odds") or {}) or None, x.get("book_at") or None,
+                          (x.get("book_first") or {}).get("best"), (x.get("book_first") or {}).get("book"),
+                          (x.get("book_first") or {}).get("at")])
     table(ws, end + 3, ["Tiket", "Noha", "Volba", "Kurz v tiketu", "Cílový kurz", "Ověřený kurz", "Kancelář", "Čas ověření",
-                        "Dostupný", "Zdroj ceny", "Stav ceny nohy", "Třída tiketu", "Výsledek nohy"], lrows,
-          {4: "0.00", 5: "0.00", 6: "0.00"}, [44, 30, 26, 8, 8, 8, 14, 16, 8, 36, 24, 24, 10])
+                        "Dostupný", "Zdroj ceny", "Stav ceny nohy", "Třída tiketu", "Výsledek nohy",
+                        "Kanc. nejlepší (poslední)", "Kancelář nejlepší", "Kanc. medián", "Počet kanc.", "Čas kurzů kanc.",
+                        "Kanc. nejlepší (první)", "Kancelář (první)", "Čas prvního"], lrows,
+          {4: "0.00", 5: "0.00", 6: "0.00", 14: "0.00", 16: "0.00", 19: "0.00"},
+          [44, 30, 26, 8, 8, 8, 14, 16, 8, 36, 24, 24, 10, 10, 14, 9, 7, 16, 10, 14, 16])
 
     # Profile 3 LOBO + stabilita simulace
     ws = sheet("Profile 3 LOBO")
@@ -1479,6 +1486,10 @@ METHOD = [
     ("Kombi – ověření kurzů", "Hypotetický tiket = aspoň jedna noha jen s cílovým (minimálním) kurzem; ověřené ceny = "
                               "všechny nohy s kurzem kanceláře z kurzového API v době návrhu. Hypotetické a ověřené "
                               "výsledky se nikdy nesčítají do jednoho ROI."),
+    ("Kombi – kurzy kanceláří", "Od 13.12.2026 se k fotbalovým kombi nohám ukládá nabídka kanceláří z API-Football "
+                                "(první snímek a poslední před výkopem; nejlepší kurz, medián, počet kanceláří). Jen "
+                                "evidence – cílový kurz, třída tiketu ani vyhodnocení se tím nemění. NHL nohy, asijský "
+                                "handicap a české kanceláře nejsou pokryté."),
 ]
 
 

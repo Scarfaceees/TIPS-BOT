@@ -97,3 +97,42 @@ def test_new_proposal_keeps_stored_book_odds():
     paper.save(led, picks)
     kombi.record(led, combos, t0 + timedelta(hours=1), {v.name: v.league for v in views})
     assert all(x["book_best"] == 1.55 for p in paper.load(led) if p.profile == "kombi" for x in p.legs)
+
+
+def test_book_odds_shown_in_panel_and_export(tmp_path):
+    import io
+
+    from openpyxl import load_workbook
+
+    from test_kombi import _view
+    from tipsbot import combo, export
+    from tipsbot.storage import utcnow
+    from tipsbot.web import create_app
+
+    now = utcnow()
+    ko = (now + timedelta(days=1)).isoformat()
+    url = f"sqlite:///{tmp_path / 'k.db'}"
+    with make_session_factory(url)() as s:
+        led = Ledger(s)
+        views = [_view("Arsenal - Chelsea", 1.6, 0.70, ko=ko), _view("Leeds - Fulham", 1.7, 0.66, ko=ko)]
+        kombi.record(led, combo.best_combos(views, 10000), now, {v.name: v.league for v in views})
+        picks = paper.load(led)
+        for p in picks:
+            for x in p.legs:
+                x.update(book_odds={"Bet365": 1.44, "Betano": 1.52, "Pinnacle": 1.48}, book_best=1.52,
+                         book_best_book="Betano", book_at="2026-12-13T10:00",
+                         book_first={"at": "2026-12-13T08:00", "best": 1.55, "book": "Bet365"})
+        paper.save(led, picks)
+        s.commit()
+    assert kombiprices.book_median({"book_odds": {"a": 1.44, "b": 1.52, "c": 1.48}}) == 1.48
+    assert kombiprices.book_median({"book_odds": {"a": 1.4, "b": 1.5}}) == 1.45 and kombiprices.book_median({}) is None
+    html = create_app(url).test_client().get("/?tab=sledovani&profile=kombi").get_data(as_text=True)
+    assert "kanc. 1.52 Betano" in html and "první 1.55" in html and "Betano 1.52, Pinnacle 1.48, Bet365 1.44" in html
+    with make_session_factory(url)() as s:
+        ws = load_workbook(io.BytesIO(export.to_xlsx(export.collect(s, None, now))))["Combo Odds Verification"]
+    rows = [[c.value for c in r] for r in ws.iter_rows()]
+    head = next(r for r in rows if "Kanc. nejlepší (poslední)" in r)
+    leg = next(r for r in rows[rows.index(head) + 1:] if r[0])
+    col = {h: i for i, h in enumerate(head)}
+    assert leg[col["Kanc. nejlepší (poslední)"]] == 1.52 and leg[col["Kancelář nejlepší"]] == "Betano"
+    assert leg[col["Kanc. medián"]] == 1.48 and leg[col["Počet kanc."]] == 3 and leg[col["Kanc. nejlepší (první)"]] == 1.55
